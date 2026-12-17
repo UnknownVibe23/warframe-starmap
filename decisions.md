@@ -24,10 +24,10 @@ Entry template (from AGENTS.md):
 - Decision: Add `FornaxDrowners: { color: "#e879f9", label: "Fornax Drowners" }` (magenta, distinct from all existing faction colors) and use it as `fac` for all three Tau nodes (fornax, perita, natahgasa).
 - Alternatives: reuse an existing Sentient-adjacent entry; use the Corrupted gold.
 - Decided-by: coding-agent
-- Status: Proposed in PR #4
+- Status: Accepted in PR #4
 
 - Context: Card FM-03 required cross-chart search hints ("also in <Chart>: ...") with clickable chips and cross-chart `#results` chips, but did not specify their exact markup or the matchInfo layout when matches exist on both the current and other charts.
 - Decision: Other-chart matches render in matchInfo as `also in <ChartLabel>: <chip>...` parts appended after the current-chart parts (joined with " · "), and every cross-chart chip (matchInfo and #results) carries both `data-chart` and `data-goto`; clicking switches chart (clearing selection/hover, same as a tab click) and then selects the node. The matchInfo query/filter lines list current-chart matches only; other-chart hits appear solely in the "also in" parts. Uranus Proxima's `via` reads "Jade Shadows: Constellations quest (no junction)" since it has no junction edge.
 - Alternatives: list all-chart names inline in each matchInfo line; make chips plain text.
 - Decided-by: coding-agent
-- Status: Proposed in PR #4
+- Status: Accepted in PR #4
