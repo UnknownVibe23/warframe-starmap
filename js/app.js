@@ -2,7 +2,7 @@
 
 import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES, steelPathRange } from "./data.js";
 import { edgePath, makeStars } from "./chart.js";
-import { computeMatch, applyPlanetClick, byChartCounts, resourceChartCounts } from "./search.js";
+import { computeMatch, applyPlanetClick, chartBadgeCounts, resourceChartCounts } from "./search.js";
 
 const STARS = makeStars();
 
@@ -42,7 +42,8 @@ function render() {
   const edges = cd.edges;
   const m = computeMatch(query, selectedRes);
   const hasFilter = m.q !== "" || selectedRes.size > 0;
-  const filtering = hasFilter || hoverRes != null;
+  const hoverHitsHere = hoverRes != null && (RES_INDEX[hoverRes] || []).some(n => n.chart === chart);
+  const filtering = hasFilter || hoverHitsHere;
   const hl = new Set(m.matched);
   if (hoverRes && RES_INDEX[hoverRes]) RES_INDEX[hoverRes].forEach(n => hl.add(n.id));
   const focus = filtering ? null : (hovered || selected);
@@ -124,13 +125,12 @@ function render() {
   if (hasFilter || hoverRes) matchInfo.innerHTML = infoParts.length ? infoParts.join(" &nbsp;·&nbsp; ") : (hasFilter ? "no matches" : "");
   else matchInfo.textContent = "";
 
-  const badgeCounts = byChartCounts(m.byChart);
-  const hoverCounts = hoverRes ? resourceChartCounts(hoverRes) : {};
+  const badgeCounts = chartBadgeCounts(m.byChart, hoverRes);
   chartTabsEl.querySelectorAll("button[data-chart]").forEach(b => {
     b.querySelectorAll(".tbadge").forEach(s => s.remove());
     const cid = b.dataset.chart;
-    const n = (badgeCounts[cid] || 0) + (hoverCounts[cid] || 0);
-    if (n > 0 && filtering) {
+    const n = badgeCounts[cid] || 0;
+    if (n > 0 && (hasFilter || hoverRes != null)) {
       const s = document.createElement("span");
       s.className = "tbadge";
       s.textContent = n;

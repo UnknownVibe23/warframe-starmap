@@ -36,6 +36,22 @@ export function resourceChartCounts(res) {
   return counts;
 }
 
+export function chartBadgeCounts(byChart, hoverRes) {
+  const counts = {};
+  const seen = {};
+  const add = (chartId, id) => {
+    if (!seen[chartId]) seen[chartId] = new Set();
+    if (seen[chartId].has(id)) return;
+    seen[chartId].add(id);
+    counts[chartId] = (counts[chartId] || 0) + 1;
+  };
+  for (const chartId of Object.keys(byChart || {})) {
+    (byChart[chartId] || []).forEach(id => add(chartId, id));
+  }
+  (RES_INDEX[hoverRes] || []).forEach(n => add(n.chart, n.id));
+  return counts;
+}
+
 export function toggleSelection(current, id) {
   return id === current ? null : id;
 }

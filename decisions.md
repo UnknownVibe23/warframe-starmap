@@ -37,3 +37,9 @@ Entry template (from AGENTS.md):
 - Alternatives: count the union of matched and hovered nodes per chart; render all charts (including the current one) as chips.
 - Decided-by: coding-agent
 - Status: Proposed in PR #6
+
+- Context: Review of PR #6 required two fixes to the FM-06 behavior above: the tab badge count must be the union (not the sum) of matched and hovered nodes per chart, and hovering a resource with zero nodes on the current chart must not dim the current chart, while other-chart tab badges still show.
+- Decision: New pure helper `chartBadgeCounts(byChart, hoverRes)` in `js/search.js` returns the per-chart union of `byChart` matched ids and `RES_INDEX[hoverRes]` nodes, deduplicated by node id; `js/app.js` renders badges from it whenever a text query, a resource filter, or a resource hover is active. `filtering` is now `hasFilter || (hoverRes != null && (RES_INDEX[hoverRes] || []).some(n => n.chart === chart))`, so a zero-hit hover on the current chart renders it normal (no dimming, rings, or focus suppression); text search and selectedRes filtering are unchanged.
+- Alternatives: keep the literal sum and special-case only the double-counted node; dim the current chart on any hover and only suppress badges.
+- Decided-by: planner
+- Status: Proposed in PR #6
