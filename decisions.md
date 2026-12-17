@@ -12,4 +12,4 @@ Entry template (from AGENTS.md):
 - Decision: Use `node --test` (default test discovery) as the npm test script; it finds `tests/*.test.js` and runs all 13 tests green on Node 22.
 - Alternatives: keep the literal `node --test tests/` (red locally and in CI); use the explicit glob `node --test tests/*.test.js`.
 - Decided-by: planner
-- Status: Proposed in PR #1
+- Status: Accepted in PR #1
