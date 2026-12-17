@@ -1,6 +1,6 @@
 "use strict";
 
-import { NODES, RES_INDEX, RES_NAMES } from "./data.js";
+import { ALL_NODES, BY_ID, RES_INDEX, RES_NAMES } from "./data.js";
 
 export function computeMatch(query, selectedRes) {
   const q = query.trim().toLowerCase();
@@ -9,10 +9,15 @@ export function computeMatch(query, selectedRes) {
   const resMatches = q ? RES_NAMES.filter(r => r.toLowerCase().includes(q)) : [];
   if (q) {
     resMatches.forEach(r => RES_INDEX[r].forEach(n => matched.add(n.id)));
-    NODES.forEach(n => { if (n.name.toLowerCase().includes(q)) matched.add(n.id); });
+    ALL_NODES.forEach(n => { if (n.name.toLowerCase().includes(q)) matched.add(n.id); });
   }
   sel.forEach(r => { if (RES_INDEX[r]) RES_INDEX[r].forEach(n => matched.add(n.id)); });
-  return { q, matched, resMatches, selected: [...sel] };
+  const byChart = {};
+  matched.forEach(id => {
+    const n = BY_ID[id];
+    (byChart[n.chart] = byChart[n.chart] || []).push(id);
+  });
+  return { q, matched, resMatches, selected: [...sel], byChart };
 }
 
 export function toggleSelection(current, id) {

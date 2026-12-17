@@ -21,17 +21,32 @@ test('computeMatch("", new Set()) matches nothing', () => {
   assert.equal(m.matched.size, 0);
   assert.deepEqual(m.resMatches, []);
   assert.deepEqual(m.selected, []);
+  assert.deepEqual(m.byChart, {});
 });
 
-test('computeMatch("", new Set(["Tellurium"])) matches exactly uranus', () => {
+test('computeMatch("", new Set(["Tellurium"])) matches uranus plus all 7 empyrean nodes (8 total, cross-chart)', () => {
   const m = computeMatch("", new Set(["Tellurium"]));
-  assert.deepEqual([...m.matched].sort(), ["uranus"]);
+  assert.equal(m.matched.size, 8);
+  assert.ok(m.matched.has("uranus"));
+  assert.deepEqual([...m.byChart.origin], ["uranus"]);
+  assert.equal(m.byChart.empyrean.length, 7);
+  assert.deepEqual([...m.byChart.empyrean].sort(), ["earthp","neptunep","plutop","saturnp","uranusp","veilp","venusp"]);
+  assert.equal(m.byChart.tau, undefined);
   assert.deepEqual(m.selected, ["Tellurium"]);
 });
 
-test('computeMatch("cell", new Set(["Tellurium"])) matches ceres, deimos, saturn and uranus (union of text and selected set)', () => {
+test('computeMatch("cell", new Set(["Tellurium"])) matches ceres, deimos, saturn, uranus and the 7 proxima nodes (union of text and selected set)', () => {
   const m = computeMatch("cell", new Set(["Tellurium"]));
-  assert.deepEqual([...m.matched].sort(), ["ceres", "deimos", "saturn", "uranus"]);
+  assert.deepEqual([...m.matched].sort(), ["ceres", "deimos", "earthp", "neptunep", "plutop", "saturn", "saturnp", "uranus", "uranusp", "veilp", "venusp"]);
+  assert.equal(m.byChart.empyrean.length, 7);
+});
+
+test('computeMatch("", new Set(["Distilled Lashali"])) matches exactly perita with byChart.tau = ["perita"] and byChart.origin undefined', () => {
+  const m = computeMatch("", new Set(["Distilled Lashali"]));
+  assert.deepEqual([...m.matched], ["perita"]);
+  assert.deepEqual(m.byChart.tau, ["perita"]);
+  assert.equal(m.byChart.origin, undefined);
+  assert.equal(m.byChart.empyrean, undefined);
 });
 
 test("matching is case-insensitive", () => {

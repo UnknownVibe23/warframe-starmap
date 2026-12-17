@@ -40,7 +40,15 @@
   .fchip:hover { background: #1a1605; }
   main { display: flex; flex-direction: column; }
   @media (min-width: 1000px) { main { flex-direction: row; } }
-  #chartWrap { position: relative; flex: 1; min-width: 0; }
+  #chartWrap { position: relative; flex: 1; min-width: 0; padding: 10px 10px 0; }
+  #chartTabs { display: inline-flex; gap: 6px; margin-bottom: 8px; }
+  #chartTabs button {
+    padding: 3px 9px; font-size: 11.5px; border-radius: 999px; cursor: pointer;
+    background: #132036; color: #cfe0ff; border: 1px solid #2c3e5c;
+  }
+  #chartTabs button:hover { border-color: var(--gold); color: var(--gold); }
+  #chartTabs button.active { border-color: var(--gold); color: #ffe9ad; background: #1a1605; }
+  .chart-hint { font-size: 11px; color: var(--dim); margin-bottom: 6px; }
   svg { display: block; width: 100%; height: auto; }
   #side {
     width: 100%; border-top: 1px solid #1e293b; background: rgba(11,18,32,.92);

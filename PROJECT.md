@@ -28,3 +28,14 @@ player's progress.
   `js/app.js` handlers updated; 3 regression tests added; 20/20
   node:test tests green (`npm test`); offline HTTP sanity check
   returned 200 for all entry points.
+- FM-03 done on branch `task/fm-03`: single-chart site turned into a
+  three-chart site (Origin System, Empyrean/Railjack, Tau System) with
+  a tab switcher in `#chartWrap`; `js/data.js` restructured to
+  `CHARTS`/`BY_CHART`/`ALL_NODES`/`BY_ID`/`RES_INDEX` over all charts;
+  `js/search.js` `computeMatch` matches cross-chart and returns
+  `byChart`; `js/app.js` keeps gold rings/dimming per current chart and
+  lists other-chart matches as clickable "also in <Chart>" chips that
+  switch chart and select the node; new Fornax Drowners faction entry;
+  data/search/chart tests rewritten, 24/24 node:test tests green
+  (`npm test`); offline HTTP sanity check returned 200 for all entry
+  points.

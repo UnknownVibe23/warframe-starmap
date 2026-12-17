@@ -1,11 +1,12 @@
 "use strict";
 
-import { FACTION, NODES, EDGES, BY_ID, RES_INDEX, RES_NAMES } from "./data.js";
+import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES } from "./data.js";
 import { edgePath, makeStars } from "./chart.js";
 import { computeMatch, applyPlanetClick } from "./search.js";
 
 const STARS = makeStars();
 
+let chart = "origin";
 let selected = null;
 let hovered = null;
 let query = "";
@@ -17,25 +18,38 @@ const matchInfo = document.getElementById("matchInfo");
 const activeFiltersEl = document.getElementById("activeFilters");
 const card = document.getElementById("card");
 const indexEl = document.getElementById("index");
+const chartTabsEl = document.getElementById("chartTabs");
 
 function neighbors(id) {
   const set = new Set();
-  EDGES.forEach(e => { if (e.from === id) set.add(e.to); if (e.to === id) set.add(e.from); });
+  BY_CHART[chart].edges.forEach(e => { if (e.from === id) set.add(e.to); if (e.to === id) set.add(e.from); });
   return set;
+}
+
+function setChart(id) {
+  chart = id;
+  selected = null;
+  hovered = null;
+  chartTabsEl.querySelectorAll("button[data-chart]").forEach(b => b.classList.toggle("active", b.dataset.chart === id));
 }
 
 function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
 function render() {
+  const cd = BY_CHART[chart];
+  const nodes = cd.nodes;
+  const edges = cd.edges;
   const m = computeMatch(query, selectedRes);
-  const filtering = m.q !== "" || selectedRes.size > 0;
+  const hasFilter = m.q !== "" || selectedRes.size > 0;
+  const hereMatches = m.byChart[chart] || [];
+  const filtering = hasFilter && hereMatches.length > 0;
   const focus = filtering ? null : (hovered || selected);
   const nset = focus ? neighbors(focus) : new Set();
 
   let s = '<defs><marker id="arrJ" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8ea6cc"/></marker></defs>';
   STARS.forEach(st => { s += `<circle cx="${st.x.toFixed(1)}" cy="${st.y.toFixed(1)}" r="${st.r.toFixed(2)}" fill="#cfe0ff" opacity="${st.o.toFixed(2)}"/>`; });
 
-  EDGES.forEach(e => {
+  edges.forEach(e => {
     const isVoid = e.type === "v";
     let op = isVoid ? 0.5 : 0.65, w = isVoid ? 1.4 : 1.6;
     if (filtering) { const both = m.matched.has(e.from) && m.matched.has(e.to); op = both ? 0.9 : 0.08; w = both ? 2.2 : w; }
@@ -43,7 +57,7 @@ function render() {
     s += `<path d="${edgePath(e)}" fill="none" stroke="${isVoid ? "#ffd166" : "#8ea6cc"}" stroke-width="${w}" ${isVoid ? 'stroke-dasharray="7 6"' : ''} stroke-linecap="round" opacity="${op}" ${isVoid ? "" : 'marker-end="url(#arrJ)"'}/>`;
   });
 
-  NODES.forEach(n => {
+  nodes.forEach(n => {
     const f = FACTION[n.fac];
     let op = 1;
     if (filtering) op = m.matched.has(n.id) ? 1 : 0.15;
@@ -80,18 +94,30 @@ function render() {
   const infoParts = [];
   if (m.q) {
     m.resMatches.slice(0, 6).forEach(r => {
-      infoParts.push(`<b>${esc(r)}</b> → ${RES_INDEX[r].map(n => esc(n.name)).join(", ")}`);
+      const here = RES_INDEX[r].filter(n => n.chart === chart);
+      if (here.length) infoParts.push(`<b>${esc(r)}</b> → ${here.map(n => esc(n.name)).join(", ")}`);
     });
-    NODES.filter(n => n.name.toLowerCase().includes(m.q)).forEach(n => infoParts.push(`planet: <b>${esc(n.name)}</b>`));
+    nodes.filter(n => n.name.toLowerCase().includes(m.q)).forEach(n => infoParts.push(`planet: <b>${esc(n.name)}</b>`));
   }
   if (selectedRes.size) {
     const fset = new Set();
-    selectedRes.forEach(r => { if (RES_INDEX[r]) RES_INDEX[r].forEach(n => fset.add(n.id)); });
-    const planets = [...fset].map(id => BY_ID[id].name).join(", ");
-    infoParts.push(`filters: ${[...selectedRes].map(esc).join(", ")} → planets: ${esc(planets)}`);
+    selectedRes.forEach(r => { if (RES_INDEX[r]) RES_INDEX[r].forEach(n => { if (n.chart === chart) fset.add(n.id); }); });
+    if (fset.size) {
+      const planets = [...fset].map(id => BY_ID[id].name).join(", ");
+      infoParts.push(`filters: ${[...selectedRes].map(esc).join(", ")} → planets: ${esc(planets)}`);
+    }
   }
-  if (filtering) matchInfo.innerHTML = infoParts.length ? infoParts.join(" &nbsp;·&nbsp; ") : "no matches";
+  CHARTS.filter(c => c.id !== chart && m.byChart[c.id] && m.byChart[c.id].length).forEach(c => {
+    const chips = m.byChart[c.id].map(id => `<button class="chip" data-chart="${c.id}" data-goto="${id}">${esc(BY_ID[id].name)}</button>`).join(" ");
+    infoParts.push(`also in ${esc(c.label)}: ${chips}`);
+  });
+  if (hasFilter) matchInfo.innerHTML = infoParts.length ? infoParts.join(" &nbsp;·&nbsp; ") : "no matches";
   else matchInfo.textContent = "";
+
+  matchInfo.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.chart && b.dataset.chart !== chart) setChart(b.dataset.chart);
+    selected = b.dataset.goto; hovered = null; render();
+  }));
 
   activeFiltersEl.innerHTML = [...selectedRes].map(r =>
     `<button class="fchip" data-fres="${esc(r)}">${esc(r)} ×</button>`
@@ -101,15 +127,15 @@ function render() {
   let resultsHtml = "";
   if (m.q && m.resMatches.length) {
     resultsHtml = `<div id="results">${m.resMatches.map(r =>
-      `<div><b>${esc(r)}</b>: ${RES_INDEX[r].map(n => `<button class="chip" data-goto="${n.id}">${esc(n.name)}</button>`).join(" ")}</div>`
+      `<div><b>${esc(r)}</b>: ${RES_INDEX[r].map(n => `<button class="chip" data-chart="${n.chart}" data-goto="${n.id}">${esc(n.name)}</button>`).join(" ")}</div>`
     ).join("")}</div>`;
   }
 
   const sel = BY_ID[selected];
   if (sel) {
     const f = FACTION[sel.fac];
-    const exitE = EDGES.filter(e => e.from === sel.id);
-    const entryE = EDGES.filter(e => e.to === sel.id);
+    const exitE = edges.filter(e => e.from === sel.id);
+    const entryE = edges.filter(e => e.to === sel.id);
     card.innerHTML = resultsHtml + `
       <h2 style="color:${f.color}">${esc(sel.name)}</h2>
       <div class="fac">${f.label}</div>
@@ -126,7 +152,10 @@ function render() {
     card.innerHTML = resultsHtml + `<div class="hint">Click a planet on the map to see its details and farmable resources.</div>`;
   }
 
-  card.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => { selected = b.dataset.goto; hovered = null; render(); }));
+  card.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.chart && b.dataset.chart !== chart) setChart(b.dataset.chart);
+    selected = b.dataset.goto; hovered = null; render();
+  }));
   card.querySelectorAll("[data-res]").forEach(b => b.addEventListener("click", () => {
     const r = b.dataset.res;
     if (selectedRes.has(r)) selectedRes.delete(r); else selectedRes.add(r);
@@ -153,6 +182,7 @@ function render() {
 searchInput.addEventListener("input", () => { query = searchInput.value; render(); });
 document.getElementById("clearBtn").addEventListener("click", () => { searchInput.value = ""; query = ""; selectedRes.clear(); render(); searchInput.focus(); });
 document.getElementById("resetViewBtn").addEventListener("click", () => { selected = null; hovered = null; render(); });
+chartTabsEl.querySelectorAll("button[data-chart]").forEach(b => b.addEventListener("click", () => { setChart(b.dataset.chart); render(); }));
 svg.addEventListener("click", (e) => { if (e.target === svg) { selected = null; hovered = null; render(); } });
 
 render();
