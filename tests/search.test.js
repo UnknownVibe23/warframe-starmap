@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computeMatch, toggleSelection, applyPlanetClick } from "../js/search.js";
+import { steelPathRange } from "../js/data.js";
 
 test('computeMatch("orokin cell", new Set()) matches exactly ceres, deimos, saturn and resMatches includes "Orokin Cell"', () => {
   const m = computeMatch("orokin cell", new Set());
@@ -73,4 +74,10 @@ test("applyPlanetClick(\"venus\", \"venus\") clears both selected and hovered (r
 
 test("applyPlanetClick(\"venus\", \"mars\") switches selection and hover to mars", () => {
   assert.deepEqual(applyPlanetClick("venus", "mars"), { selected: "mars", hovered: "mars" });
+});
+
+test("steelPathRange adds a flat +100 to both ends of the range", () => {
+  assert.deepEqual(steelPathRange([1, 25]), [101, 125]);
+  assert.deepEqual(steelPathRange([70, 75]), [170, 175]);
+  assert.deepEqual(steelPathRange([30, 85]), [130, 185]);
 });

@@ -39,3 +39,10 @@ player's progress.
   data/search/chart tests rewritten, 24/24 node:test tests green
   (`npm test`); offline HTTP sanity check returned 200 for all entry
   points.
+- FM-05 done on branch `task/fm-05`: suggested enemy level ranges added
+  as `lvl: [min, max]` on all Origin and Tau nodes except Clan Dojo and
+  Natahgasa (Empyrean nodes intentionally have none); new pure helper
+  `steelPathRange` in `js/data.js` (+100 flat); planet card shows
+  "Suggested level" and "Steel Path" rows when `lvl` exists; footer
+  note extended; 4 new tests (3 data + 1 search), 28/28 node:test tests
+  green (`npm test`).
