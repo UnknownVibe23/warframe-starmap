@@ -18,3 +18,8 @@ export function computeMatch(query, selectedRes) {
 export function toggleSelection(current, id) {
   return id === current ? null : id;
 }
+
+export function applyPlanetClick(selected, id) {
+  const next = toggleSelection(selected, id);
+  return { selected: next, hovered: next };
+}

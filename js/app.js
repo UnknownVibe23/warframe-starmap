@@ -2,7 +2,7 @@
 
 import { FACTION, NODES, EDGES, BY_ID, RES_INDEX, RES_NAMES } from "./data.js";
 import { edgePath, makeStars } from "./chart.js";
-import { computeMatch, toggleSelection } from "./search.js";
+import { computeMatch, applyPlanetClick } from "./search.js";
 
 const STARS = makeStars();
 
@@ -69,7 +69,10 @@ function render() {
   svg.innerHTML = s;
 
   svg.querySelectorAll("g[data-id]").forEach(g => {
-    g.addEventListener("click", () => { selected = toggleSelection(selected, g.dataset.id); render(); });
+    g.addEventListener("click", () => {
+      const st = applyPlanetClick(selected, g.dataset.id);
+      selected = st.selected; hovered = st.hovered; render();
+    });
     g.addEventListener("mouseenter", () => { hovered = g.dataset.id; render(); });
     g.addEventListener("mouseleave", () => { hovered = null; render(); });
   });
@@ -123,7 +126,7 @@ function render() {
     card.innerHTML = resultsHtml + `<div class="hint">Click a planet on the map to see its details and farmable resources.</div>`;
   }
 
-  card.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => { selected = b.dataset.goto; render(); }));
+  card.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => { selected = b.dataset.goto; hovered = null; render(); }));
   card.querySelectorAll("[data-res]").forEach(b => b.addEventListener("click", () => {
     const r = b.dataset.res;
     if (selectedRes.has(r)) selectedRes.delete(r); else selectedRes.add(r);
@@ -149,7 +152,7 @@ function render() {
 
 searchInput.addEventListener("input", () => { query = searchInput.value; render(); });
 document.getElementById("clearBtn").addEventListener("click", () => { searchInput.value = ""; query = ""; selectedRes.clear(); render(); searchInput.focus(); });
-document.getElementById("resetViewBtn").addEventListener("click", () => { selected = null; render(); });
-svg.addEventListener("click", (e) => { if (e.target === svg) { selected = null; render(); } });
+document.getElementById("resetViewBtn").addEventListener("click", () => { selected = null; hovered = null; render(); });
+svg.addEventListener("click", (e) => { if (e.target === svg) { selected = null; hovered = null; render(); } });
 
 render();

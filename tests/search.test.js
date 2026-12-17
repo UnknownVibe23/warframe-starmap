@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeMatch, toggleSelection } from "../js/search.js";
+import { computeMatch, toggleSelection, applyPlanetClick } from "../js/search.js";
 
 test('computeMatch("orokin cell", new Set()) matches exactly ceres, deimos, saturn and resMatches includes "Orokin Cell"', () => {
   const m = computeMatch("orokin cell", new Set());
@@ -46,4 +46,16 @@ test("toggleSelection returns id when different, null when same", () => {
   assert.equal(toggleSelection(null, "venus"), "venus");
   assert.equal(toggleSelection("venus", "venus"), null);
   assert.equal(toggleSelection("venus", "mars"), "mars");
+});
+
+test("applyPlanetClick(null, \"venus\") selects and hovers venus", () => {
+  assert.deepEqual(applyPlanetClick(null, "venus"), { selected: "venus", hovered: "venus" });
+});
+
+test("applyPlanetClick(\"venus\", \"venus\") clears both selected and hovered (regression: deselect also clears hover)", () => {
+  assert.deepEqual(applyPlanetClick("venus", "venus"), { selected: null, hovered: null });
+});
+
+test("applyPlanetClick(\"venus\", \"mars\") switches selection and hover to mars", () => {
+  assert.deepEqual(applyPlanetClick("venus", "mars"), { selected: "mars", hovered: "mars" });
 });
