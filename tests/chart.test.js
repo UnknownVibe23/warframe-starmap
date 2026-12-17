@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { autoCtrl, qPoint, edgePath, makeStars } from "../js/chart.js";
-import { EDGES, BY_ID } from "../js/data.js";
+import { BY_CHART, BY_ID } from "../js/data.js";
 
 test("qPoint at t=0 equals p0, at t=1 equals p1", () => {
   const p0 = { x: 1, y: 2 }, c = { x: 5, y: 9 }, p1 = { x: 10, y: 3 };
@@ -10,7 +10,7 @@ test("qPoint at t=0 equals p0, at t=1 equals p1", () => {
 });
 
 test("edgePath of a junction edge trims past the source radius and lands near the target", () => {
-  const e = EDGES.find(x => x.type === "j");
+  const e = BY_CHART.origin.edges.find(x => x.type === "j");
   const a = BY_ID[e.from], b = BY_ID[e.to];
   const d = edgePath(e);
   const pts = d.split(" ").map(tok => {
