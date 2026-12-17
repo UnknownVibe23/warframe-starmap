@@ -2,17 +2,19 @@
 
 import { FACTION, NODES, EDGES, BY_ID, RES_INDEX, RES_NAMES } from "./data.js";
 import { edgePath, makeStars } from "./chart.js";
-import { computeMatch } from "./search.js";
+import { computeMatch, toggleSelection } from "./search.js";
 
 const STARS = makeStars();
 
-let selected = "venus";
+let selected = null;
 let hovered = null;
 let query = "";
+let selectedRes = new Set();
 
 const svg = document.getElementById("chart");
 const searchInput = document.getElementById("search");
 const matchInfo = document.getElementById("matchInfo");
+const activeFiltersEl = document.getElementById("activeFilters");
 const card = document.getElementById("card");
 const indexEl = document.getElementById("index");
 
@@ -25,8 +27,9 @@ function neighbors(id) {
 function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
 function render() {
-  const m = computeMatch(query);
-  const focus = m.q ? null : (hovered || selected);
+  const m = computeMatch(query, selectedRes);
+  const filtering = m.q !== "" || selectedRes.size > 0;
+  const focus = filtering ? null : (hovered || selected);
   const nset = focus ? neighbors(focus) : new Set();
 
   let s = '<defs><marker id="arrJ" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8ea6cc"/></marker></defs>';
@@ -35,7 +38,7 @@ function render() {
   EDGES.forEach(e => {
     const isVoid = e.type === "v";
     let op = isVoid ? 0.5 : 0.65, w = isVoid ? 1.4 : 1.6;
-    if (m.q) { const both = m.matched.has(e.from) && m.matched.has(e.to); op = both ? 0.9 : 0.08; w = both ? 2.2 : w; }
+    if (filtering) { const both = m.matched.has(e.from) && m.matched.has(e.to); op = both ? 0.9 : 0.08; w = both ? 2.2 : w; }
     else if (focus) { const act = e.from === focus || e.to === focus; op = act ? 0.95 : 0.10; w = act ? 2.2 : w; }
     s += `<path d="${edgePath(e)}" fill="none" stroke="${isVoid ? "#ffd166" : "#8ea6cc"}" stroke-width="${w}" ${isVoid ? 'stroke-dasharray="7 6"' : ''} stroke-linecap="round" opacity="${op}" ${isVoid ? "" : 'marker-end="url(#arrJ)"'}/>`;
   });
@@ -43,11 +46,11 @@ function render() {
   NODES.forEach(n => {
     const f = FACTION[n.fac];
     let op = 1;
-    if (m.q) op = m.matched.has(n.id) ? 1 : 0.15;
+    if (filtering) op = m.matched.has(n.id) ? 1 : 0.15;
     else if (focus) op = (n.id === focus || nset.has(n.id)) ? 1 : 0.18;
     else if (!n.res.length && n.quest) op = 0.75;
     const isFocus = focus === n.id;
-    const isMatch = m.q && m.matched.has(n.id);
+    const isMatch = filtering && m.matched.has(n.id);
     const ring = isMatch ? `<circle cx="${n.x}" cy="${n.y}" r="${n.r + 6}" fill="none" stroke="#ffd166" stroke-width="2.4"/>` : "";
     const body = n.quest
       ? `<rect x="${n.x-10}" y="${n.y-10}" width="20" height="20" rx="4" transform="rotate(45 ${n.x} ${n.y})" fill="#0b1524" stroke="${f.color}" stroke-width="${isFocus||isMatch?2:1.4}" stroke-dasharray="4 3"/>`
@@ -66,21 +69,31 @@ function render() {
   svg.innerHTML = s;
 
   svg.querySelectorAll("g[data-id]").forEach(g => {
-    g.addEventListener("click", () => { selected = g.dataset.id; render(); });
+    g.addEventListener("click", () => { selected = toggleSelection(selected, g.dataset.id); render(); });
     g.addEventListener("mouseenter", () => { hovered = g.dataset.id; render(); });
     g.addEventListener("mouseleave", () => { hovered = null; render(); });
   });
 
+  const infoParts = [];
   if (m.q) {
-    const parts = [];
     m.resMatches.slice(0, 6).forEach(r => {
-      parts.push(`<b>${esc(r)}</b> → ${RES_INDEX[r].map(n => esc(n.name)).join(", ")}`);
+      infoParts.push(`<b>${esc(r)}</b> → ${RES_INDEX[r].map(n => esc(n.name)).join(", ")}`);
     });
-    NODES.filter(n => n.name.toLowerCase().includes(m.q)).forEach(n => parts.push(`planet: <b>${esc(n.name)}</b>`));
-    matchInfo.innerHTML = parts.length ? parts.join(" &nbsp;·&nbsp; ") : "no matches";
-  } else {
-    matchInfo.textContent = "";
+    NODES.filter(n => n.name.toLowerCase().includes(m.q)).forEach(n => infoParts.push(`planet: <b>${esc(n.name)}</b>`));
   }
+  if (selectedRes.size) {
+    const fset = new Set();
+    selectedRes.forEach(r => { if (RES_INDEX[r]) RES_INDEX[r].forEach(n => fset.add(n.id)); });
+    const planets = [...fset].map(id => BY_ID[id].name).join(", ");
+    infoParts.push(`filters: ${[...selectedRes].map(esc).join(", ")} → planets: ${esc(planets)}`);
+  }
+  if (filtering) matchInfo.innerHTML = infoParts.length ? infoParts.join(" &nbsp;·&nbsp; ") : "no matches";
+  else matchInfo.textContent = "";
+
+  activeFiltersEl.innerHTML = [...selectedRes].map(r =>
+    `<button class="fchip" data-fres="${esc(r)}">${esc(r)} ×</button>`
+  ).join("");
+  activeFiltersEl.querySelectorAll("[data-fres]").forEach(b => b.addEventListener("click", () => { selectedRes.delete(b.dataset.fres); render(); }));
 
   let resultsHtml = "";
   if (m.q && m.resMatches.length) {
@@ -98,27 +111,34 @@ function render() {
       <h2 style="color:${f.color}">${esc(sel.name)}</h2>
       <div class="fac">${f.label}</div>
       <dl>
-        ${sel.boss ? `<dt>Boss</dt><dd>${esc(sel.boss)}</dd>` : ""}
         ${sel.open ? `<dt>Open world / hub</dt><dd>${esc(sel.open)}</dd>` : ""}
         <dt>Unlocked by</dt><dd>${esc(sel.via)}</dd>
         ${sel.note ? `<dt>Note</dt><dd>${esc(sel.note)}</dd>` : ""}
         ${exitE.length ? `<dt>${sel.id === "void" ? "Rails to" : "Unlocks"}</dt><dd class="chips">${exitE.map(e => `<button class="chip" data-goto="${e.to}">${esc(BY_ID[e.to].name)}${e.type==="v" ? " · 2-way" : ""}</button>`).join("")}</dd>` : ""}
         ${entryE.length ? `<dt>Reached from</dt><dd class="chips">${entryE.map(e => `<button class="chip" data-goto="${e.from}">${esc(BY_ID[e.from].name)}</button>`).join("")}</dd>` : ""}
         <dt>Farmable resources here</dt>
-        <dd class="chips">${sel.res.length ? sel.res.map(r => `<button class="chip resChip" data-res="${esc(r)}">${esc(r)}</button>`).join("") : "none (region resources only on planets)"}</dd>
+        <dd class="chips">${sel.res.length ? sel.res.map(r => `<button class="chip resChip${selectedRes.has(r) ? " active" : ""}" data-res="${esc(r)}">${esc(r)}</button>`).join("") : "none (region resources only on planets)"}</dd>
       </dl>`;
   } else {
     card.innerHTML = resultsHtml + `<div class="hint">Click a planet on the map to see its details and farmable resources.</div>`;
   }
 
   card.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => { selected = b.dataset.goto; render(); }));
-  card.querySelectorAll("[data-res]").forEach(b => b.addEventListener("click", () => { searchInput.value = b.dataset.res; query = b.dataset.res; render(); }));
+  card.querySelectorAll("[data-res]").forEach(b => b.addEventListener("click", () => {
+    const r = b.dataset.res;
+    if (selectedRes.has(r)) selectedRes.delete(r); else selectedRes.add(r);
+    render();
+  }));
 
   indexEl.innerHTML = RES_NAMES.map(r => {
-    const active = m.q && r.toLowerCase().includes(m.q) ? " active" : "";
+    const active = ((m.q && r.toLowerCase().includes(m.q)) || selectedRes.has(r)) ? " active" : "";
     return `<button class="res${active}" data-res="${esc(r)}"><span>${esc(r)}</span><span class="cnt">${RES_INDEX[r].length} planet${RES_INDEX[r].length>1?"s":""}</span></button>`;
   }).join("");
-  indexEl.querySelectorAll("[data-res]").forEach(b => b.addEventListener("click", () => { searchInput.value = b.dataset.res; query = b.dataset.res; render(); }));
+  indexEl.querySelectorAll("[data-res]").forEach(b => b.addEventListener("click", () => {
+    const r = b.dataset.res;
+    if (selectedRes.has(r)) selectedRes.delete(r); else selectedRes.add(r);
+    render();
+  }));
 
   document.getElementById("legend").innerHTML =
     `<div class="row"><svg width="30" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#8ea6cc" stroke-width="2"/><path d="M22 0 L30 4 L22 8 z" fill="#8ea6cc"/></svg>Junction rail (unlock direction)</div>
@@ -128,7 +148,8 @@ function render() {
 }
 
 searchInput.addEventListener("input", () => { query = searchInput.value; render(); });
-document.getElementById("clearBtn").addEventListener("click", () => { searchInput.value = ""; query = ""; render(); searchInput.focus(); });
+document.getElementById("clearBtn").addEventListener("click", () => { searchInput.value = ""; query = ""; selectedRes.clear(); render(); searchInput.focus(); });
+document.getElementById("resetViewBtn").addEventListener("click", () => { selected = null; render(); });
 svg.addEventListener("click", (e) => { if (e.target === svg) { selected = null; render(); } });
 
 render();

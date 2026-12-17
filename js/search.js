@@ -2,12 +2,19 @@
 
 import { NODES, RES_INDEX, RES_NAMES } from "./data.js";
 
-export function computeMatch(query) {
+export function computeMatch(query, selectedRes) {
   const q = query.trim().toLowerCase();
-  if (!q) return { q: "", matched: new Set(), resMatches: [] };
+  const sel = selectedRes || new Set();
   const matched = new Set();
-  const resMatches = RES_NAMES.filter(r => r.toLowerCase().includes(q));
-  resMatches.forEach(r => RES_INDEX[r].forEach(n => matched.add(n.id)));
-  NODES.forEach(n => { if (n.name.toLowerCase().includes(q)) matched.add(n.id); });
-  return { q, matched, resMatches };
+  const resMatches = q ? RES_NAMES.filter(r => r.toLowerCase().includes(q)) : [];
+  if (q) {
+    resMatches.forEach(r => RES_INDEX[r].forEach(n => matched.add(n.id)));
+    NODES.forEach(n => { if (n.name.toLowerCase().includes(q)) matched.add(n.id); });
+  }
+  sel.forEach(r => { if (RES_INDEX[r]) RES_INDEX[r].forEach(n => matched.add(n.id)); });
+  return { q, matched, resMatches, selected: [...sel] };
+}
+
+export function toggleSelection(current, id) {
+  return id === current ? null : id;
 }
