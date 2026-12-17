@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Warframe Farming Map</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header>
+  <h1>WARFRAME <span>FARMING MAP</span></h1>
+  <input id="search" type="text" placeholder="Search a resource (Orokin Cell, Tellurium...) or a planet (Mars)..." autocomplete="off" />
+  <button id="clearBtn">Clear</button>
+  <div id="matchInfo"></div>
+</header>
+<main>
+  <div id="chartWrap">
+    <svg id="chart" viewBox="0 0 940 800" role="img" aria-label="Warframe star chart"></svg>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div id="side">
+    <div class="card" id="card"></div>
+    <div id="indexTitle">All farmable region resources (click to highlight planets)</div>
+    <div id="index"></div>
+  </div>
+</main>
+<div class="footer-note">Junction rails (arrow = unlock direction) and Void rails (gold, 2-way). Resources = region resources per the WARFRAME Wiki. Argon Crystal decays over time. Layout matches the in-game star chart.</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
