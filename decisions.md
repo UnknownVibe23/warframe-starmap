@@ -13,3 +13,9 @@ Entry template (from AGENTS.md):
 - Alternatives: keep the literal `node --test tests/` (red locally and in CI); use the explicit glob `node --test tests/*.test.js`.
 - Decided-by: planner
 - Status: Accepted in PR #1
+
+- Context: Card FM-02 did not specify the exact look of the active-filter chips, the active state of planet-card resource chips, or the matchInfo format when text query and filters are combined.
+- Decision: `.fchip` uses the `.chip` look with a permanent gold border (every filter chip is active) and the × inside the button text; planet-card resource chips get an `active` class (brighter gold) when in the filter set; matchInfo shows the query part and the `filters: A, B → planets: X, Y, Z` part joined with " · " when both are active.
+- Alternatives: style `.fchip` like `.resChip`; show only the filter summary when both are active.
+- Decided-by: coding-agent
+- Status: Proposed in PR #2

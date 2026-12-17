@@ -15,3 +15,9 @@ player's progress.
   css/style.css, js/data.js, js/chart.js, js/search.js, js/app.js);
   13/13 node:test tests green (`npm test`); CI workflow added; offline
   HTTP sanity check returned 200 for all entry points.
+- FM-02 done on branch `task/fm-02`: boss field removed from all node
+  data and the planet card; single-switch resource search replaced by a
+  multi-select filter set (union highlighting, combined with text
+  search, Clear resets both); selection reset UX fixed (re-click the
+  selected planet, Reset view button, or click empty map to return to
+  the normal state); search/data tests updated, `npm test` green.
