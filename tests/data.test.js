@@ -15,6 +15,15 @@ test("origin chart has 21 nodes and 18 edges", () => {
   assert.equal(BY_CHART.origin.edges.length, 18);
 });
 
+test("origin edges: no edge from ceres; exactly one edge to jupiter, from deimos; total 18", () => {
+  const edges = BY_CHART.origin.edges;
+  assert.ok(!edges.some(e => e.from === "ceres"), "origin must have no edge with from === ceres");
+  const toJupiter = edges.filter(e => e.to === "jupiter");
+  assert.equal(toJupiter.length, 1, "exactly one edge into jupiter");
+  assert.equal(toJupiter[0].from, "deimos");
+  assert.equal(edges.length, 18);
+});
+
 test("empyrean chart has 7 proxima nodes all sharing the 12-item resource pool", () => {
   const emp = BY_CHART.empyrean;
   assert.equal(emp.nodes.length, 7);
