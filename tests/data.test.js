@@ -2,6 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NODES, EDGES, BY_ID, RES_INDEX, RES_NAMES } from "../js/data.js";
 
+test("no node has an own property boss", () => {
+  for (const n of NODES) {
+    assert.ok(!Object.prototype.hasOwnProperty.call(n, "boss"), `${n.id} still has a boss property`);
+  }
+});
+
 test("node ids are unique", () => {
   const ids = NODES.map(n => n.id);
   assert.equal(new Set(ids).size, ids.length);
