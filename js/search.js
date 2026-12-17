@@ -20,6 +20,22 @@ export function computeMatch(query, selectedRes) {
   return { q, matched, resMatches, selected: [...sel], byChart };
 }
 
+export function byChartCounts(byChart) {
+  const counts = {};
+  for (const chartId of Object.keys(byChart || {})) {
+    counts[chartId] = byChart[chartId].length;
+  }
+  return counts;
+}
+
+export function resourceChartCounts(res) {
+  const counts = {};
+  (RES_INDEX[res] || []).forEach(n => {
+    counts[n.chart] = (counts[n.chart] || 0) + 1;
+  });
+  return counts;
+}
+
 export function toggleSelection(current, id) {
   return id === current ? null : id;
 }

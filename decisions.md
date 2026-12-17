@@ -31,3 +31,9 @@ Entry template (from AGENTS.md):
 - Alternatives: list all-chart names inline in each matchInfo line; make chips plain text.
 - Decided-by: coding-agent
 - Status: Accepted in PR #4
+
+- Context: Card FM-06 specified the tab badge count as "matched nodes on that chart plus hoverRes nodes on it" and the hover matchInfo line only loosely ("hover: <res> -> <planets per chart>" in the "also in <ChartLabel>" chip format). It did not say whether a node that is both matched and hovered counts twice, nor the exact hover line layout.
+- Decision: The badge count is the literal sum of the byChart matched count and the resourceChartCounts hover count (a node in both is counted twice); the hover line shows the current chart inline as `hover: <b>res</b> → planets` and every other chart with hover hits as `also in <ChartLabel>: <chip>...`, reusing the existing cross-chart chip markup and click-to-goto wiring.
+- Alternatives: count the union of matched and hovered nodes per chart; render all charts (including the current one) as chips.
+- Decided-by: coding-agent
+- Status: Proposed in PR #6
