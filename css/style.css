@@ -48,6 +48,11 @@
   }
   #chartTabs button:hover { border-color: var(--gold); color: var(--gold); }
   #chartTabs button.active { border-color: var(--gold); color: #ffe9ad; background: #1a1605; }
+  .tbadge {
+    display: inline-block; min-width: 16px; padding: 0 4px; border-radius: 8px;
+    background: #ffd166; color: #0b1524; font-size: 10px; font-weight: 700;
+    margin-left: 6px; vertical-align: middle;
+  }
   .chart-hint { font-size: 11px; color: var(--dim); margin-bottom: 6px; }
   svg { display: block; width: 100%; height: auto; }
   #side {

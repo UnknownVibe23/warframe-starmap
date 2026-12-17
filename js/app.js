@@ -2,7 +2,7 @@
 
 import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES, steelPathRange } from "./data.js";
 import { edgePath, makeStars } from "./chart.js";
-import { computeMatch, applyPlanetClick } from "./search.js";
+import { computeMatch, applyPlanetClick, chartBadgeCounts, resourceChartCounts } from "./search.js";
 
 const STARS = makeStars();
 
@@ -11,6 +11,7 @@ let selected = null;
 let hovered = null;
 let query = "";
 let selectedRes = new Set();
+let hoverRes = null;
 
 const svg = document.getElementById("chart");
 const searchInput = document.getElementById("search");
@@ -41,8 +42,10 @@ function render() {
   const edges = cd.edges;
   const m = computeMatch(query, selectedRes);
   const hasFilter = m.q !== "" || selectedRes.size > 0;
-  const hereMatches = m.byChart[chart] || [];
-  const filtering = hasFilter && hereMatches.length > 0;
+  const hoverHitsHere = hoverRes != null && (RES_INDEX[hoverRes] || []).some(n => n.chart === chart);
+  const filtering = hasFilter || hoverHitsHere;
+  const hl = new Set(m.matched);
+  if (hoverRes && RES_INDEX[hoverRes]) RES_INDEX[hoverRes].forEach(n => hl.add(n.id));
   const focus = filtering ? null : (hovered || selected);
   const nset = focus ? neighbors(focus) : new Set();
 
@@ -52,7 +55,7 @@ function render() {
   edges.forEach(e => {
     const isVoid = e.type === "v";
     let op = isVoid ? 0.5 : 0.65, w = isVoid ? 1.4 : 1.6;
-    if (filtering) { const both = m.matched.has(e.from) && m.matched.has(e.to); op = both ? 0.9 : 0.08; w = both ? 2.2 : w; }
+    if (filtering) { const both = hl.has(e.from) && hl.has(e.to); op = both ? 0.9 : 0.08; w = both ? 2.2 : w; }
     else if (focus) { const act = e.from === focus || e.to === focus; op = act ? 0.95 : 0.10; w = act ? 2.2 : w; }
     s += `<path d="${edgePath(e)}" fill="none" stroke="${isVoid ? "#ffd166" : "#8ea6cc"}" stroke-width="${w}" ${isVoid ? 'stroke-dasharray="7 6"' : ''} stroke-linecap="round" opacity="${op}" ${isVoid ? "" : 'marker-end="url(#arrJ)"'}/>`;
   });
@@ -60,11 +63,11 @@ function render() {
   nodes.forEach(n => {
     const f = FACTION[n.fac];
     let op = 1;
-    if (filtering) op = m.matched.has(n.id) ? 1 : 0.15;
+    if (filtering) op = hl.has(n.id) ? 1 : 0.15;
     else if (focus) op = (n.id === focus || nset.has(n.id)) ? 1 : 0.18;
     else if (!n.res.length && n.quest) op = 0.75;
     const isFocus = focus === n.id;
-    const isMatch = filtering && m.matched.has(n.id);
+    const isMatch = filtering && hl.has(n.id);
     const ring = isMatch ? `<circle cx="${n.x}" cy="${n.y}" r="${n.r + 6}" fill="none" stroke="#ffd166" stroke-width="2.4"/>` : "";
     const body = n.quest
       ? `<rect x="${n.x-10}" y="${n.y-10}" width="20" height="20" rx="4" transform="rotate(45 ${n.x} ${n.y})" fill="#0b1524" stroke="${f.color}" stroke-width="${isFocus||isMatch?2:1.4}" stroke-dasharray="4 3"/>`
@@ -111,8 +114,29 @@ function render() {
     const chips = m.byChart[c.id].map(id => `<button class="chip" data-chart="${c.id}" data-goto="${id}">${esc(BY_ID[id].name)}</button>`).join(" ");
     infoParts.push(`also in ${esc(c.label)}: ${chips}`);
   });
-  if (hasFilter) matchInfo.innerHTML = infoParts.length ? infoParts.join(" &nbsp;·&nbsp; ") : "no matches";
+  if (hoverRes && !hasFilter) {
+    const here = (RES_INDEX[hoverRes] || []).filter(n => n.chart === chart);
+    if (here.length) infoParts.push(`hover: <b>${esc(hoverRes)}</b> → ${here.map(n => esc(n.name)).join(", ")}`);
+    CHARTS.filter(c => c.id !== chart && resourceChartCounts(hoverRes)[c.id]).forEach(c => {
+      const chips = RES_INDEX[hoverRes].filter(n => n.chart === c.id).map(n => `<button class="chip" data-chart="${c.id}" data-goto="${n.id}">${esc(n.name)}</button>`).join(" ");
+      infoParts.push(`also in ${esc(c.label)}: ${chips}`);
+    });
+  }
+  if (hasFilter || hoverRes) matchInfo.innerHTML = infoParts.length ? infoParts.join(" &nbsp;·&nbsp; ") : (hasFilter ? "no matches" : "");
   else matchInfo.textContent = "";
+
+  const badgeCounts = chartBadgeCounts(m.byChart, hoverRes);
+  chartTabsEl.querySelectorAll("button[data-chart]").forEach(b => {
+    b.querySelectorAll(".tbadge").forEach(s => s.remove());
+    const cid = b.dataset.chart;
+    const n = badgeCounts[cid] || 0;
+    if (n > 0 && (hasFilter || hoverRes != null)) {
+      const s = document.createElement("span");
+      s.className = "tbadge";
+      s.textContent = n;
+      b.appendChild(s);
+    }
+  });
 
   matchInfo.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => {
     if (b.dataset.chart && b.dataset.chart !== chart) setChart(b.dataset.chart);
@@ -158,21 +182,29 @@ function render() {
     if (b.dataset.chart && b.dataset.chart !== chart) setChart(b.dataset.chart);
     selected = b.dataset.goto; hovered = null; render();
   }));
-  card.querySelectorAll("[data-res]").forEach(b => b.addEventListener("click", () => {
-    const r = b.dataset.res;
-    if (selectedRes.has(r)) selectedRes.delete(r); else selectedRes.add(r);
-    render();
-  }));
+  card.querySelectorAll("[data-res]").forEach(b => {
+    b.addEventListener("click", () => {
+      const r = b.dataset.res;
+      if (selectedRes.has(r)) selectedRes.delete(r); else selectedRes.add(r);
+      render();
+    });
+    b.addEventListener("mouseenter", () => { hoverRes = b.dataset.res; render(); });
+    b.addEventListener("mouseleave", () => { hoverRes = null; render(); });
+  });
 
   indexEl.innerHTML = RES_NAMES.map(r => {
     const active = ((m.q && r.toLowerCase().includes(m.q)) || selectedRes.has(r)) ? " active" : "";
     return `<button class="res${active}" data-res="${esc(r)}"><span>${esc(r)}</span><span class="cnt">${RES_INDEX[r].length} planet${RES_INDEX[r].length>1?"s":""}</span></button>`;
   }).join("");
-  indexEl.querySelectorAll("[data-res]").forEach(b => b.addEventListener("click", () => {
-    const r = b.dataset.res;
-    if (selectedRes.has(r)) selectedRes.delete(r); else selectedRes.add(r);
-    render();
-  }));
+  indexEl.querySelectorAll("[data-res]").forEach(b => {
+    b.addEventListener("click", () => {
+      const r = b.dataset.res;
+      if (selectedRes.has(r)) selectedRes.delete(r); else selectedRes.add(r);
+      render();
+    });
+    b.addEventListener("mouseenter", () => { hoverRes = b.dataset.res; render(); });
+    b.addEventListener("mouseleave", () => { hoverRes = null; render(); });
+  });
 
   document.getElementById("legend").innerHTML =
     `<div class="row"><svg width="30" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#8ea6cc" stroke-width="2"/><path d="M22 0 L30 4 L22 8 z" fill="#8ea6cc"/></svg>Junction rail (unlock direction)</div>

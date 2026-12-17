@@ -46,3 +46,15 @@ player's progress.
   "Suggested level" and "Steel Path" rows when `lvl` exists; footer
   note extended; 4 new tests (3 data + 1 search), 28/28 node:test tests
   green (`npm test`).
+- FM-06 done on branch `task/fm-06`: cross-chart visibility — tab badges
+  show matched/hovered node counts per chart during search, resource
+  filters, or resource hover; hovering a resource index entry or a
+  planet-card resource chip transiently rings all nodes with that
+  resource on the current chart and badges the other tabs; new pure
+  helpers `byChartCounts`, `resourceChartCounts` and `chartBadgeCounts`
+  in `js/search.js`; review fixes: tab badge counts are the per-chart
+  UNION of matched and hovered nodes (deduplicated by node id, no
+  double-count) and hover dimming/ringing on the current chart applies
+  only when the hovered resource has nodes on that chart (zero-hit hover
+  leaves the current chart normal while other tabs keep their badges);
+  8 new search tests, 36/36 node:test tests green (`npm test`).

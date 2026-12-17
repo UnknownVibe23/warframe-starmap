@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeMatch, toggleSelection, applyPlanetClick } from "../js/search.js";
+import { computeMatch, toggleSelection, applyPlanetClick, byChartCounts, resourceChartCounts, chartBadgeCounts } from "../js/search.js";
 import { steelPathRange } from "../js/data.js";
 
 test('computeMatch("orokin cell", new Set()) matches exactly ceres, deimos, saturn and resMatches includes "Orokin Cell"', () => {
@@ -74,6 +74,48 @@ test("applyPlanetClick(\"venus\", \"venus\") clears both selected and hovered (r
 
 test("applyPlanetClick(\"venus\", \"mars\") switches selection and hover to mars", () => {
   assert.deepEqual(applyPlanetClick("venus", "mars"), { selected: "mars", hovered: "mars" });
+});
+
+test("byChartCounts maps chart ids to match counts; empty and undefined give {}", () => {
+  assert.deepEqual(byChartCounts({ origin: ["uranus"], empyrean: ["earthp","saturnp"] }), { origin: 1, empyrean: 2 });
+  assert.deepEqual(byChartCounts({}), {});
+  assert.deepEqual(byChartCounts(undefined), {});
+});
+
+test("resourceChartCounts('Tellurium') is { origin: 1, empyrean: 7 } (uranus + all 7 Proxima regions)", () => {
+  assert.deepEqual(resourceChartCounts("Tellurium"), { origin: 1, empyrean: 7 });
+});
+
+test("resourceChartCounts('Distilled Lashali') is { tau: 1 }", () => {
+  assert.deepEqual(resourceChartCounts("Distilled Lashali"), { tau: 1 });
+});
+
+test("resourceChartCounts('Not A Resource') is {}", () => {
+  assert.deepEqual(resourceChartCounts("Not A Resource"), {});
+});
+
+test("chartBadgeCounts(byChart, null) equals the per-chart matched counts", () => {
+  const m = computeMatch("Tellurium", new Set());
+  assert.deepEqual(chartBadgeCounts(m.byChart, null), { origin: 1, empyrean: 7 });
+});
+
+test("chartBadgeCounts unions matched and hovered nodes per chart, deduplicated by node id", () => {
+  const m = computeMatch("Tellurium", new Set());
+  assert.deepEqual(chartBadgeCounts(m.byChart, "Tellurium"), { origin: 1, empyrean: 7 });
+  const m2 = computeMatch("", new Set(["Tellurium"]));
+  assert.deepEqual(chartBadgeCounts(m2.byChart, "Tellurium"), { origin: 1, empyrean: 7 });
+  assert.deepEqual(chartBadgeCounts({ origin: ["uranus"] }, "Tellurium"), { origin: 1, empyrean: 7 });
+});
+
+test("chartBadgeCounts({}, 'Distilled Lashali') is { tau: 1 } (hover-only badge on another chart)", () => {
+  assert.deepEqual(chartBadgeCounts({}, "Distilled Lashali"), { tau: 1 });
+  assert.deepEqual(chartBadgeCounts(computeMatch("", new Set()).byChart, "Distilled Lashali"), { tau: 1 });
+});
+
+test("chartBadgeCounts(undefined, undefined) and unknown resource give {}", () => {
+  assert.deepEqual(chartBadgeCounts(undefined, undefined), {});
+  assert.deepEqual(chartBadgeCounts({}, "Not A Resource"), {});
+  assert.deepEqual(chartBadgeCounts(undefined, "Not A Resource"), {});
 });
 
 test("steelPathRange adds a flat +100 to both ends of the range", () => {
