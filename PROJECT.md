@@ -21,3 +21,10 @@ player's progress.
   search, Clear resets both); selection reset UX fixed (re-click the
   selected planet, Reset view button, or click empty map to return to
   the normal state); search/data tests updated, `npm test` green.
+- FM-04 done on branch `task/fm-04`: view reset now fully restores the
+  normal map — new pure helper `applyPlanetClick` in `js/search.js`
+  clears hover together with selection on planet re-click, and Reset
+  view / background click / chip navigation also clear `hovered`;
+  `js/app.js` handlers updated; 3 regression tests added; 20/20
+  node:test tests green (`npm test`); offline HTTP sanity check
+  returned 200 for all entry points.

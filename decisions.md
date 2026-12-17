@@ -18,4 +18,4 @@ Entry template (from AGENTS.md):
 - Decision: `.fchip` uses the `.chip` look with a permanent gold border (every filter chip is active) and the × inside the button text; planet-card resource chips get an `active` class (brighter gold) when in the filter set; matchInfo shows the query part and the `filters: A, B → planets: X, Y, Z` part joined with " · " when both are active.
 - Alternatives: style `.fchip` like `.resChip`; show only the filter summary when both are active.
 - Decided-by: coding-agent
-- Status: Proposed in PR #2
+- Status: Accepted in PR #2
