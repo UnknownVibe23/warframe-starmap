@@ -1,6 +1,6 @@
 "use strict";
 
-import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES } from "./data.js";
+import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES, steelPathRange } from "./data.js";
 import { edgePath, makeStars } from "./chart.js";
 import { computeMatch, applyPlanetClick } from "./search.js";
 
@@ -136,10 +136,12 @@ function render() {
     const f = FACTION[sel.fac];
     const exitE = edges.filter(e => e.from === sel.id);
     const entryE = edges.filter(e => e.to === sel.id);
+    const sp = sel.lvl ? steelPathRange(sel.lvl) : null;
     card.innerHTML = resultsHtml + `
       <h2 style="color:${f.color}">${esc(sel.name)}</h2>
       <div class="fac">${f.label}</div>
       <dl>
+        ${sel.lvl ? `<dt>Suggested level</dt><dd>${sel.lvl[0]} - ${sel.lvl[1]}</dd><dt>Steel Path</dt><dd>${sp[0]} - ${sp[1]}</dd>` : ""}
         ${sel.open ? `<dt>Open world / hub</dt><dd>${esc(sel.open)}</dd>` : ""}
         <dt>Unlocked by</dt><dd>${esc(sel.via)}</dd>
         ${sel.note ? `<dt>Note</dt><dd>${esc(sel.note)}</dd>` : ""}

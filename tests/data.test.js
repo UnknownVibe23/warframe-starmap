@@ -67,6 +67,35 @@ test("node centers within viewBox and radius in range", () => {
   }
 });
 
+test("every origin and tau node except dojo and natahgasa has an own lvl property: 2-element int array with lvl[0] <= lvl[1]", () => {
+  const noLvl = new Set(["dojo", "natahgasa"]);
+  for (const n of ALL_NODES) {
+    if (n.chart === "empyrean") continue;
+    if (noLvl.has(n.id)) {
+      assert.ok(!Object.prototype.hasOwnProperty.call(n, "lvl"), `${n.id} must NOT have an own lvl property`);
+      continue;
+    }
+    assert.ok(Object.prototype.hasOwnProperty.call(n, "lvl"), `${n.id} missing own lvl property`);
+    assert.ok(Array.isArray(n.lvl) && n.lvl.length === 2, `${n.id} lvl not a 2-element array`);
+    assert.ok(Number.isInteger(n.lvl[0]) && Number.isInteger(n.lvl[1]), `${n.id} lvl not integers`);
+    assert.ok(n.lvl[0] <= n.lvl[1], `${n.id} lvl[0] > lvl[1]`);
+  }
+});
+
+test("lvl spot-checks: earth [1,25], sedna [30,85], hollvania [65,70], fornax [70,75], perita [70,75]", () => {
+  assert.deepEqual(BY_ID.earth.lvl, [1, 25]);
+  assert.deepEqual(BY_ID.sedna.lvl, [30, 85]);
+  assert.deepEqual(BY_ID.hollvania.lvl, [65, 70]);
+  assert.deepEqual(BY_ID.fornax.lvl, [70, 75]);
+  assert.deepEqual(BY_ID.perita.lvl, [70, 75]);
+});
+
+test("every empyrean node has NO own lvl property", () => {
+  for (const n of BY_CHART.empyrean.nodes) {
+    assert.ok(!Object.prototype.hasOwnProperty.call(n, "lvl"), `${n.id} must NOT have an own lvl property`);
+  }
+});
+
 test("RES_INDEX is built over ALL_NODES; Tellurium has 8 entries (uranus + 7 proxima)", () => {
   const union = new Set();
   for (const n of ALL_NODES) for (const r of n.res) union.add(r);
