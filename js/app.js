@@ -2,7 +2,7 @@
 
 import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES, RES_NOTES, levelLabel } from "./data.js";
 import { edgePath, makeStars } from "./chart.js";
-import { computeMatch, applyUiAction, chartBadgeCounts, resourceChartCounts, autocompleteSuggestions } from "./search.js";
+import { computeMatch, applyUiAction, chartBadgeCounts, resourceChartCounts, autocompleteSuggestions, noteEntries } from "./search.js";
 import { planCovers, sortVariants, DISPLAY_CAP } from "./plan.js";
 
 const STARS = makeStars();
@@ -84,7 +84,8 @@ function renderAc() {
       sug.resources.forEach(r => {
         acItems.push({ type: "res", res: r });
         const title = RES_NOTES[r] ? ` title="${esc(RES_NOTES[r])}"` : "";
-        html += `<div class="ac-item" data-idx="${acItems.length - 1}"${title}><span>${esc(r)}</span></div>`;
+        const note = RES_NOTES[r] ? `<span class="ac-note"> — ${esc(RES_NOTES[r])}</span>` : "";
+        html += `<div class="ac-item" data-idx="${acItems.length - 1}"${title}><span>${esc(r)}</span>${note}</div>`;
       });
     }
     if (sug.planets.length) {
@@ -253,7 +254,10 @@ function render() {
   if (m.q) {
     m.resMatches.slice(0, 6).forEach(r => {
       const here = RES_INDEX[r].filter(n => n.chart === chart);
-      if (here.length) infoParts.push(`<b>${esc(r)}</b> → ${here.map(n => esc(n.name)).join(", ")}`);
+      if (here.length) {
+        const note = RES_NOTES[r] ? ` (${esc(RES_NOTES[r])})` : "";
+        infoParts.push(`<b>${esc(r)}</b>${note} → ${here.map(n => esc(n.name)).join(", ")}`);
+      }
     });
     nodes.filter(n => n.name.toLowerCase().includes(m.q)).forEach(n => infoParts.push(`planet: <b>${esc(n.name)}</b>`));
   }
@@ -271,7 +275,10 @@ function render() {
   });
   if (hoverRes && !hasFilter) {
     const here = (RES_INDEX[hoverRes] || []).filter(n => n.chart === chart);
-    if (here.length) infoParts.push(`hover: <b>${esc(hoverRes)}</b> → ${here.map(n => esc(n.name)).join(", ")}`);
+    if (here.length) {
+      const note = RES_NOTES[hoverRes] ? ` (${esc(RES_NOTES[hoverRes])})` : "";
+      infoParts.push(`hover: <b>${esc(hoverRes)}</b>${note} → ${here.map(n => esc(n.name)).join(", ")}`);
+    }
     CHARTS.filter(c => c.id !== chart && resourceChartCounts(hoverRes)[c.id]).forEach(c => {
       const chips = RES_INDEX[hoverRes].filter(n => n.chart === c.id).map(n => `<button class="chip" data-chart="${c.id}" data-goto="${n.id}">${esc(n.name)}</button>`).join(" ");
       infoParts.push(`also in ${esc(c.label)}: ${chips}`);
@@ -320,6 +327,7 @@ function render() {
   const sel = BY_ID[selected];
   if (sel) {
     const f = FACTION[sel.fac];
+    const cardNotes = noteEntries(sel.res);
     const exitE = edges.filter(e => e.from === sel.id);
     const entryE = edges.filter(e => e.to === sel.id);
     card.innerHTML = resultsHtml + `
@@ -333,7 +341,7 @@ function render() {
         ${exitE.length ? `<dt>${sel.id === "void" ? "Rails to" : "Unlocks"}</dt><dd class="chips">${exitE.map(e => `<button class="chip" data-goto="${e.to}">${esc(BY_ID[e.to].name)}${e.type==="v" ? " · 2-way" : ""}</button>`).join("")}</dd>` : ""}
         ${entryE.length ? `<dt>Reached from</dt><dd class="chips">${entryE.map(e => `<button class="chip" data-goto="${e.from}">${esc(BY_ID[e.from].name)}</button>`).join("")}</dd>` : ""}
         <dt>Farmable resources here</dt>
-        <dd class="chips">${sel.res.length ? sel.res.map(r => `<button class="chip resChip${selectedRes.has(r) ? " active" : ""}" data-res="${esc(r)}"${RES_NOTES[r] ? ` title="${esc(RES_NOTES[r])}"` : ""}>${esc(r)}</button>`).join("") : "none (region resources only on planets)"}</dd>
+        <dd class="chips">${sel.res.length ? sel.res.map(r => `<button class="chip resChip${selectedRes.has(r) ? " active" : ""}" data-res="${esc(r)}"${RES_NOTES[r] ? ` title="${esc(RES_NOTES[r])}"` : ""}>${esc(r)}</button>`).join("") + (cardNotes.length ? `<div class="cardNotes">${cardNotes.map(([r, n]) => `<div class="cardNote"><b>${esc(r)}</b>: ${esc(n)}</div>`).join("")}</div>` : "") : "none (region resources only on planets)"}</dd>
       </dl>`;
   } else {
     card.innerHTML = resultsHtml + `<div class="hint">Click a planet on the map to see its details and farmable resources.</div>`;
