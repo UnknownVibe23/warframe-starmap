@@ -54,7 +54,7 @@
     margin-left: 6px; vertical-align: middle;
   }
   .chart-hint { font-size: 11px; color: var(--dim); margin-bottom: 6px; }
-  svg { display: block; width: 100%; height: auto; }
+  #chart { display: block; width: 100%; height: auto; }
   #side {
     width: 100%; border-top: 1px solid #1e293b; background: rgba(11,18,32,.92);
     padding: 12px; max-height: 460px; overflow-y: auto;
@@ -127,5 +127,6 @@
     max-width: 260px;
   }
   .legend .row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .legend .row > svg { flex: 0 0 auto; width: 30px; height: 8px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   .footer-note { padding: 8px 16px; font-size: 11px; color: #475569; border-top: 1px solid #1e293b; }

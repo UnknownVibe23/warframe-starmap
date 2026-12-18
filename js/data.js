@@ -102,12 +102,7 @@ export const RES_INDEX = {};
 ALL_NODES.forEach(n => n.res.forEach(r => { (RES_INDEX[r] = RES_INDEX[r] || []).push(n); }));
 export const RES_NAMES = Object.keys(RES_INDEX).sort((a,b) => a.localeCompare(b));
 
-export function steelPathRange(lvl) {
-  return [lvl[0] + 100, lvl[1] + 100];
-}
-
 export function levelLabel(n) {
   if (!n.lvl) return null;
-  const sp = steelPathRange(n.lvl);
-  return `${n.lvl[0]}-${n.lvl[1]} · NG+ ${sp[0]}-${sp[1]}`;
+  return `${n.lvl[0]}-${n.lvl[1]}`;
 }
