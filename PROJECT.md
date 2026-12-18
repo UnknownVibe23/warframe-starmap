@@ -46,6 +46,7 @@ player's progress.
   "Suggested level" and "Steel Path" rows when `lvl` exists; footer
   note extended; 4 new tests (3 data + 1 search), 28/28 node:test tests
   green (`npm test`).
+- FM-07 done on branch `task/fm-07`: Origin edge fix per Update 38.5 (Jupiter Junction moved from Ceres to Deimos — edge `ceres→jupiter` replaced by `deimos→jupiter`, edge count stays 18; Jupiter `via` updated, Ceres gains a side-branch note); site rebranded to "Resource Map" in `index.html` title and header; 1 new data test, 37/37 node:test tests green (`npm test`).
 - FM-06 done on branch `task/fm-06`: cross-chart visibility — tab badges
   show matched/hovered node counts per chart during search, resource
   filters, or resource hover; hovering a resource index entry or a
