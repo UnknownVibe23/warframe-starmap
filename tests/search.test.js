@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeMatch, toggleSelection, applyPlanetClick, byChartCounts, resourceChartCounts, chartBadgeCounts } from "../js/search.js";
+import { computeMatch, toggleSelection, applyPlanetClick, byChartCounts, resourceChartCounts, chartBadgeCounts, applyUiAction } from "../js/search.js";
 import { steelPathRange } from "../js/data.js";
 
 test('computeMatch("orokin cell", new Set()) matches exactly ceres, deimos, saturn and resMatches includes "Orokin Cell"', () => {
@@ -122,4 +122,114 @@ test("steelPathRange adds a flat +100 to both ends of the range", () => {
   assert.deepEqual(steelPathRange([1, 25]), [101, 125]);
   assert.deepEqual(steelPathRange([70, 75]), [170, 175]);
   assert.deepEqual(steelPathRange([30, 85]), [130, 185]);
+});
+
+function uiState(overrides) {
+  return Object.assign({
+    selected: "venus",
+    hovered: "mars",
+    hoverRes: "Tellurium",
+    query: "cell",
+    selectedRes: new Set(["Orokin Cell"]),
+    chart: "origin",
+  }, overrides);
+}
+
+test("applyUiAction planetClick delegates to applyPlanetClick and clears hoverRes", () => {
+  const st = applyUiAction(uiState(), "planetClick", "mars");
+  assert.deepEqual({ selected: st.selected, hovered: st.hovered }, applyPlanetClick("venus", "mars"));
+  assert.equal(st.hoverRes, null);
+  const off = applyUiAction(uiState(), "planetClick", "venus");
+  assert.equal(off.selected, null);
+  assert.equal(off.hovered, null);
+  assert.equal(off.hoverRes, null);
+});
+
+test("applyUiAction goto selects id, clears hovered/hoverRes, switches chart only when payload chart differs", () => {
+  const st = applyUiAction(uiState(), "goto", { id: "perita", chart: "tau" });
+  assert.equal(st.selected, "perita");
+  assert.equal(st.hovered, null);
+  assert.equal(st.hoverRes, null);
+  assert.equal(st.chart, "tau");
+  const same = applyUiAction(uiState(), "goto", { id: "mars", chart: "origin" });
+  assert.equal(same.chart, "origin");
+  assert.equal(same.selected, "mars");
+  const noChart = applyUiAction(uiState(), "goto", { id: "mars" });
+  assert.equal(noChart.chart, "origin");
+  assert.equal(noChart.hoverRes, null);
+});
+
+test("applyUiAction clear empties query+selectedRes, nulls hovered+hoverRes, keeps selected (regression)", () => {
+  const st = applyUiAction(uiState(), "clear");
+  assert.equal(st.query, "");
+  assert.equal(st.selectedRes.size, 0);
+  assert.equal(st.hovered, null);
+  assert.equal(st.hoverRes, null);
+  assert.equal(st.selected, "venus");
+  assert.equal(st.chart, "origin");
+});
+
+test("applyUiAction resetView nulls selected+hovered+hoverRes, keeps query+selectedRes (regression)", () => {
+  const st = applyUiAction(uiState(), "resetView");
+  assert.equal(st.selected, null);
+  assert.equal(st.hovered, null);
+  assert.equal(st.hoverRes, null);
+  assert.equal(st.query, "cell");
+  assert.deepEqual([...st.selectedRes], ["Orokin Cell"]);
+});
+
+test("applyUiAction backgroundClick nulls selected+hovered+hoverRes, keeps query+selectedRes+chart (regression)", () => {
+  const st = applyUiAction(uiState(), "backgroundClick");
+  assert.equal(st.selected, null);
+  assert.equal(st.hovered, null);
+  assert.equal(st.hoverRes, null);
+  assert.equal(st.query, "cell");
+  assert.deepEqual([...st.selectedRes], ["Orokin Cell"]);
+  assert.equal(st.chart, "origin");
+});
+
+test("applyUiAction tabSwitch sets chart and nulls selected+hovered+hoverRes, keeps query+selectedRes (regression)", () => {
+  const st = applyUiAction(uiState(), "tabSwitch", "empyrean");
+  assert.equal(st.chart, "empyrean");
+  assert.equal(st.selected, null);
+  assert.equal(st.hovered, null);
+  assert.equal(st.hoverRes, null);
+  assert.equal(st.query, "cell");
+  assert.deepEqual([...st.selectedRes], ["Orokin Cell"]);
+});
+
+test("applyUiAction resToggle toggles the resource in selectedRes and leaves hovered/hoverRes unchanged", () => {
+  const on = applyUiAction(uiState({ selectedRes: new Set() }), "resToggle", "Tellurium");
+  assert.deepEqual([...on.selectedRes], ["Tellurium"]);
+  assert.equal(on.hovered, "mars");
+  assert.equal(on.hoverRes, "Tellurium");
+  const off = applyUiAction(uiState(), "resToggle", "Orokin Cell");
+  assert.equal(off.selectedRes.size, 0);
+  assert.equal(off.hoverRes, "Tellurium");
+});
+
+test("applyUiAction searchInput sets query and leaves hovered/hoverRes unchanged", () => {
+  const st = applyUiAction(uiState(), "searchInput", "nano");
+  assert.equal(st.query, "nano");
+  assert.equal(st.hovered, "mars");
+  assert.equal(st.hoverRes, "Tellurium");
+  assert.equal(st.selected, "venus");
+});
+
+test("applyUiAction does not mutate the input state and clones the selectedRes Set", () => {
+  const s = uiState();
+  const snapshot = [...s.selectedRes];
+  const st = applyUiAction(s, "resToggle", "Tellurium");
+  assert.deepEqual([...s.selectedRes], snapshot);
+  assert.notEqual(st.selectedRes, s.selectedRes);
+  assert.equal(s.hoverRes, "Tellurium");
+  assert.equal(s.hovered, "mars");
+  assert.equal(s.query, "cell");
+  assert.equal(s.selected, "venus");
+  st.selectedRes.add("Nano Spores");
+  assert.deepEqual([...s.selectedRes], snapshot);
+});
+
+test("applyUiAction throws on an unknown action", () => {
+  assert.throws(() => applyUiAction(uiState(), "nonsense"), /unknown ui action/);
 });

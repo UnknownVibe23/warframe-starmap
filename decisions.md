@@ -49,3 +49,9 @@ Entry template (from AGENTS.md):
 - Alternatives: ILP/OR-tools solver; showing every variant; per-resource independent minimization without sharing.
 - Decided-by: planner
 - Status: Accepted in PR #10
+
+- Context: Card FM-11 assumed PR #10 was already merged into `main`, but PR #10 was still a draft when this work started; the card also did not specify behavior for an unknown action name or for a `goto` payload without a chart.
+- Decision: Branch `task/fm-11` was created from the `task/fm-10` head (not `main`) so `planHighlight`/`clearPlan()` exist; `applyUiAction` throws on an unknown action name; a `goto` payload with `chart === undefined` leaves the current chart unchanged; `dispatch()` in `js/app.js` assigns each returned field back to the module-level lets.
+- Alternatives: wait for PR #10 to merge before branching; silently ignore unknown actions.
+- Decided-by: coding-agent
+- Status: Proposed in PR #11

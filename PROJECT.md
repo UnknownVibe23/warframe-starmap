@@ -62,3 +62,4 @@ player's progress.
   only when the hovered resource has nodes on that chart (zero-hit hover
   leaves the current chart normal while other tabs keep their badges);
   8 new search tests, 36/36 node:test tests green (`npm test`).
+- FM-11 done on branch `task/fm-11`: pure UI-action state machine `applyUiAction` in `js/search.js` (every reset path now clears both `hovered` and `hoverRes`), `js/app.js` handlers delegate to it and Clear/Reset view/background click/tab switch also call `clearPlan()`; container-level `mouseleave` on `#chartWrap`/`#side` clears stale hover state; white selection ring on the selected node while filtering; tooltips on Clear/Reset view/plan buttons; 10 new search tests, 63/63 node:test tests green (`npm test`); offline HTTP sanity check returned 200 for all entry points.

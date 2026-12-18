@@ -10,8 +10,8 @@
 <header>
   <h1>WARFRAME <span>RESOURCE MAP</span></h1>
   <input id="search" type="text" placeholder="Search a resource (Orokin Cell, Tellurium...) or a planet (Mars)..." autocomplete="off" />
-  <button id="clearBtn">Clear</button>
-  <button id="resetViewBtn" type="button">Reset view</button>
+  <button id="clearBtn" title="Clear search text and resource filters">Clear</button>
+  <button id="resetViewBtn" type="button" title="Deselect planet and clear hover">Reset view</button>
   <div id="matchInfo"></div>
   <span id="activeFilters" class="fchips"></span>
 </header>
@@ -25,7 +25,7 @@
   <div id="side">
     <div class="card" id="card"></div>
     <div id="planPanel">
-      <button id="planBtn" type="button">Find minimal planets</button>
+      <button id="planBtn" type="button" title="Fewest planets covering all selected resources">Find minimal planets</button>
       <span id="planSort">
         <button type="button" data-plan-sort="min" class="active">min level</button>
         <button type="button" data-plan-sort="max">max level</button>
