@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeMatch, toggleSelection, applyPlanetClick, byChartCounts, resourceChartCounts, chartBadgeCounts, applyUiAction, autocompleteSuggestions } from "../js/search.js";
+import { computeMatch, toggleSelection, applyPlanetClick, byChartCounts, resourceChartCounts, chartBadgeCounts, applyUiAction, autocompleteSuggestions, noteEntries } from "../js/search.js";
 
 test('computeMatch("orokin cell", new Set()) matches exactly ceres, deimos, saturn and resMatches includes "Orokin Cell"', () => {
   const m = computeMatch("orokin cell", new Set());
@@ -311,4 +311,23 @@ test("autocompleteSuggestions respects custom resLimit/planetLimit and planet en
     assert.equal(typeof p.id, "string");
     assert.equal(typeof p.chartLabel, "string");
   });
+});
+
+test("noteEntries returns [res, note] pairs for noted resources only, in input order", () => {
+  const out = noteEntries(["Toroid", "Ferrite", "Cryotic", "Argon Crystal"]);
+  assert.deepEqual(out, [
+    ["Toroid", "Orb Vallis (Venus open world): caves & Raknoids; Fortuna bounties"],
+    ["Cryotic", "Excavation missions only"],
+    ["Argon Crystal", "Void only; decays outside the Void"],
+  ]);
+});
+
+test("noteEntries skips unknown resources and resources without a note (e.g. Detonite Ampule)", () => {
+  assert.deepEqual(noteEntries(["Detonite Ampule", "Not A Resource"]), []);
+  assert.deepEqual(noteEntries(["Not A Resource", "Vome Residue"]), [["Vome Residue", "Cambion Drift (Deimos open world) only"]]);
+});
+
+test("noteEntries of empty or missing input is []", () => {
+  assert.deepEqual(noteEntries([]), []);
+  assert.deepEqual(noteEntries(undefined), []);
 });

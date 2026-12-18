@@ -1,6 +1,6 @@
 "use strict";
 
-import { ALL_NODES, BY_ID, RES_INDEX, RES_NAMES } from "./data.js";
+import { ALL_NODES, BY_ID, RES_INDEX, RES_NAMES, RES_NOTES } from "./data.js";
 
 export function computeMatch(query, selectedRes) {
   const q = query.trim().toLowerCase();
@@ -29,6 +29,12 @@ export function autocompleteSuggestions(query, resLimit = 8, planetLimit = 8) {
     .slice(0, planetLimit)
     .map(n => ({ id: n.id, name: n.name, chart: n.chart, chartLabel: n.chartLabel }));
   return { q, resources, planets };
+}
+
+export function noteEntries(resArray) {
+  return (resArray || [])
+    .filter(r => RES_NOTES[r])
+    .map(r => [r, RES_NOTES[r]]);
 }
 
 export function byChartCounts(byChart) {
