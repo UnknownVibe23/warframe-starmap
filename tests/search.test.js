@@ -132,6 +132,7 @@ function uiState(overrides) {
     query: "cell",
     selectedRes: new Set(["Orokin Cell"]),
     chart: "origin",
+    planScope: "empyrean",
   }, overrides);
 }
 
@@ -232,4 +233,42 @@ test("applyUiAction does not mutate the input state and clones the selectedRes S
 
 test("applyUiAction throws on an unknown action", () => {
   assert.throws(() => applyUiAction(uiState(), "nonsense"), /unknown ui action/);
+});
+
+test("applyUiAction planScope sets the field (\"\" = all charts)", () => {
+  const st = applyUiAction(uiState(), "planScope", "tau");
+  assert.equal(st.planScope, "tau");
+  const all = applyUiAction(uiState(), "planScope", "");
+  assert.equal(all.planScope, "");
+});
+
+test("applyUiAction defaults planScope to \"\" when absent from the input state", () => {
+  const s = uiState();
+  delete s.planScope;
+  const st = applyUiAction(s, "searchInput", "nano");
+  assert.equal(st.planScope, "");
+});
+
+test("applyUiAction every other action preserves planScope unchanged", () => {
+  for (const [action, payload] of [
+    ["planetClick", "mars"],
+    ["goto", { id: "perita", chart: "tau" }],
+    ["clear"],
+    ["resetView"],
+    ["backgroundClick"],
+    ["tabSwitch", "empyrean"],
+    ["resToggle", "Tellurium"],
+    ["searchInput", "nano"],
+  ]) {
+    const st = applyUiAction(uiState(), action, payload);
+    assert.equal(st.planScope, "empyrean", `${action} preserves planScope`);
+  }
+});
+
+test("applyUiAction planScope does not mutate the input state", () => {
+  const s = uiState();
+  const st = applyUiAction(s, "planScope", "origin");
+  assert.equal(s.planScope, "empyrean");
+  assert.equal(st.planScope, "origin");
+  assert.notEqual(st, s);
 });

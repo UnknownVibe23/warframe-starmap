@@ -55,3 +55,9 @@ Entry template (from AGENTS.md):
 - Alternatives: wait for PR #10 to merge before branching; silently ignore unknown actions.
 - Decided-by: coding-agent
 - Status: Accepted in PR #11
+
+- Context: Card FM-13 locked the chart-scope semantics for the FM-10 planner (scope restricts planner nodes only, combines with the min/max sort, survives Clear/Reset) but left a few details open: whether unknown resources count as "missing" when scoped, and the exact summary wording.
+- Decision: `computeCovers(selected, resIndex, nodes, byId, scopeChart)` filters nodes to `n.chart === scopeChart` and returns `missing` = selected resources with no node in the scoped chart; unscoped calls always return `missing: []` and silently skip unknown resources (unchanged behavior), while scoped calls count unknown resources as missing; if every selected resource is missing it returns `{ minSize: 0, variants: [], missing: all, capped: false, approx: false }`. The UI summary reads "N resources -> M planets minimum on <Chart label> (top 3 of K optimal variants)" with an extra "not on <Chart label>: ..." line for missing resources, or "none of the selected resources are on <Chart label>" when all are missing; the resource count N covers only in-scope resources.
+- Alternatives: count unknown resources as missing unscoped too; reset the scope on Clear/Reset; show the scope as a prefix instead of after "planets minimum".
+- Decided-by: planner
+- Status: Proposed in PR #13

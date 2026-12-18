@@ -69,6 +69,7 @@ export function applyUiAction(state, action, payload) {
     query: state.query,
     selectedRes: new Set(state.selectedRes),
     chart: state.chart,
+    planScope: state.planScope !== undefined ? state.planScope : "",
   };
   switch (action) {
     case "planetClick": {
@@ -118,6 +119,10 @@ export function applyUiAction(state, action, payload) {
     }
     case "searchInput": {
       next.query = payload;
+      break;
+    }
+    case "planScope": {
+      next.planScope = payload;
       break;
     }
     default:

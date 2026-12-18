@@ -54,16 +54,27 @@ function popcount(m) {
   return c;
 }
 
-export function computeCovers(selectedResArray, resIndex, nodes, byId) {
-  const res = [...new Set(selectedResArray)].filter(r => resIndex[r] && resIndex[r].length);
-  if (!res.length) return { minSize: 0, variants: [], capped: false, approx: false };
+export function computeCovers(selectedResArray, resIndex, nodes, byId, scopeChart = null) {
+  const scopedNodes = scopeChart ? nodes.filter(n => n.chart === scopeChart) : nodes;
+  const missing = [];
+  const res = [];
+  for (const r of new Set(selectedResArray)) {
+    const entries = resIndex[r] || [];
+    if (scopeChart) {
+      if (!entries.some(n => n.chart === scopeChart)) { missing.push(r); continue; }
+    } else if (!entries.length) {
+      continue;
+    }
+    res.push(r);
+  }
+  if (!res.length) return { minSize: 0, variants: [], capped: false, approx: false, missing };
 
   const bitOf = {};
   res.forEach((r, i) => { bitOf[r] = 1 << i; });
   const target = (1 << res.length) - 1;
 
   const nodeMasks = [];
-  for (const n of nodes) {
+  for (const n of scopedNodes) {
     let m = 0;
     for (const r of n.res || []) if (bitOf[r] !== undefined) m |= bitOf[r];
     if (m) nodeMasks.push({ id: n.id, mask: m });
@@ -122,9 +133,9 @@ export function computeCovers(selectedResArray, resIndex, nodes, byId) {
   }
 
   variants.sort(variantComparator(byId));
-  return { minSize, variants, capped, approx };
+  return { minSize, variants, capped, approx, missing };
 }
 
-export function planCovers(selectedResArray) {
-  return computeCovers(selectedResArray, RES_INDEX, ALL_NODES, BY_ID);
+export function planCovers(selectedResArray, scopeChart = null) {
+  return computeCovers(selectedResArray, RES_INDEX, ALL_NODES, BY_ID, scopeChart);
 }
