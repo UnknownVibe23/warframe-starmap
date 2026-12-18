@@ -48,4 +48,4 @@ Entry template (from AGENTS.md):
 - Decision: Implemented exactly as locked: `js/plan.js` `planCovers` runs the bitmask DP over `RES_INDEX` bits with backtracking enumeration (cap 1000) and the greedy fallback past 20 distinct resources; variants carry `score` and are sorted ascending by (score, lvl-less count, ids); the UI renders `sortVariants(variants, dir).slice(0, DISPLAY_CAP)` and clicking a variant merges its node ids into the matched set used by `render()`.
 - Alternatives: ILP/OR-tools solver; showing every variant; per-resource independent minimization without sharing.
 - Decided-by: planner
-- Status: Proposed in PR #10
+- Status: Accepted in PR #10
