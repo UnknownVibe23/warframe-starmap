@@ -66,4 +66,4 @@ Entry template (from AGENTS.md):
 - Decision: Index rows with a note wrap the resource name in `<div class="resName">` containing the name span plus `<span class="resNote">`; the single new CSS rule is `.res .resNote { display: block; font-size: 10px; color: var(--dim); }`; chip and autocomplete titles carry just the note string, index rows carry `<res>: <note>`.
 - Alternatives: inline note after the count; a two-column grid on `.res`.
 - Decided-by: coding-agent
-- Status: Proposed in PR #16
+- Status: Accepted in PR #16
