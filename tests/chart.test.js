@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { autoCtrl, qPoint, edgePath, makeStars } from "../js/chart.js";
+import { autoCtrl, qPoint, edgePath, edgePoints, polylinesIntersect, makeStars } from "../js/chart.js";
 import { BY_CHART, BY_ID } from "../js/data.js";
 
 test("qPoint at t=0 equals p0, at t=1 equals p1", () => {
@@ -38,4 +38,42 @@ test("autoCtrl returns a point offset from the midpoint", () => {
   const c = autoCtrl(a, b);
   assert.ok(Math.abs(c.x - 50) < 1e-9);
   assert.ok(Math.abs(c.y) > 1e-9);
+});
+
+test("edgePath is the string mapping of edgePoints (byte-identical)", () => {
+  for (const e of BY_CHART.origin.edges) {
+    const pts = edgePoints(e);
+    const expected = pts.map((p, i) => (i === 0 ? "M" : "L") + p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ");
+    assert.equal(edgePath(e), expected);
+  }
+});
+
+test("polylinesIntersect detects crossing, touching, and collinear overlap, and rejects disjoint polylines", () => {
+  const a = [{ x: 0, y: 0 }, { x: 10, y: 10 }];
+  const b = [{ x: 0, y: 10 }, { x: 10, y: 0 }];
+  assert.equal(polylinesIntersect(a, b), true);
+  assert.equal(polylinesIntersect(a, [...a].reverse()), true);
+  const touch = [{ x: 5, y: 5 }, { x: 12, y: 5 }];
+  assert.equal(polylinesIntersect(a, touch), true);
+  const overlap = [{ x: 2, y: 2 }, { x: 20, y: 20 }];
+  assert.equal(polylinesIntersect(a, overlap), true);
+  const apart = [{ x: 0, y: 10 }, { x: 10, y: 20 }];
+  assert.equal(polylinesIntersect(a, apart), false);
+});
+
+test("origin chart: no void rail crosses any junction rail or another void rail", () => {
+  const edges = BY_CHART.origin.edges;
+  for (let i = 0; i < edges.length; i++) {
+    for (let j = i + 1; j < edges.length; j++) {
+      const e1 = edges[i], e2 = edges[j];
+      if (e1.type !== "v" && e2.type !== "v") continue;
+      const shared = [e1.from, e1.to].filter(id => id !== "void" && (id === e2.from || id === e2.to));
+      if (shared.length) continue;
+      assert.equal(
+        polylinesIntersect(edgePoints(e1), edgePoints(e2)),
+        false,
+        `void edge ${e1.from}->${e1.to} crosses ${e2.from}->${e2.to} (${e2.type})`
+      );
+    }
+  }
 });

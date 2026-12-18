@@ -63,8 +63,8 @@ export const CHARTS = [
       { from:"pluto", to:"eris", type:"j" },
       { from:"eris", to:"sedna", type:"j" },
       { from:"phobos", to:"void", type:"v", ctrl:[390,250] },
-      { from:"europa", to:"void", type:"v" },
-      { from:"neptune", to:"void", type:"v", ctrl:[430,700] },
+      { from:"europa", to:"void", type:"v", ctrl:[174,490] },
+      { from:"neptune", to:"void", type:"v", ctrl:[340,520] },
       { from:"sedna", to:"void", type:"v", ctrl:[180,250] }
     ]
   },

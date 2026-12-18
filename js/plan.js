@@ -48,12 +48,6 @@ export function sortVariants(variants, dir) {
   return dir === "max" ? sorted.reverse() : sorted;
 }
 
-function popcount(m) {
-  let c = 0;
-  while (m) { c += m & 1; m >>>= 1; }
-  return c;
-}
-
 export function computeCovers(selectedResArray, resIndex, nodes, byId, scopeChart = null) {
   const scopedNodes = scopeChart ? nodes.filter(n => n.chart === scopeChart) : nodes;
   const missing = [];
@@ -69,20 +63,20 @@ export function computeCovers(selectedResArray, resIndex, nodes, byId, scopeChar
   }
   if (!res.length) return { minSize: 0, variants: [], capped: false, approx: false, missing };
 
-  const bitOf = {};
-  res.forEach((r, i) => { bitOf[r] = 1 << i; });
-  const target = (1 << res.length) - 1;
-
-  const nodeMasks = [];
-  for (const n of scopedNodes) {
-    let m = 0;
-    for (const r of n.res || []) if (bitOf[r] !== undefined) m |= bitOf[r];
-    if (m) nodeMasks.push({ id: n.id, mask: m });
-  }
-
   let minSize, capped = false, approx = false, variants;
 
   if (res.length <= EXACT_LIMIT) {
+    const bitOf = {};
+    res.forEach((r, i) => { bitOf[r] = 1 << i; });
+    const target = (1 << res.length) - 1;
+
+    const nodeMasks = [];
+    for (const n of scopedNodes) {
+      let m = 0;
+      for (const r of n.res || []) if (bitOf[r] !== undefined) m |= bitOf[r];
+      if (m) nodeMasks.push({ id: n.id, mask: m });
+    }
+
     const size = 1 << res.length;
     const dp = new Array(size).fill(Infinity);
     dp[0] = 0;
@@ -116,17 +110,18 @@ export function computeCovers(selectedResArray, resIndex, nodes, byId, scopeChar
     enumerate(target, 0);
   } else {
     approx = true;
-    let mask = target;
+    const remaining = new Set(res);
     const ids = [];
-    while (mask !== 0) {
-      let best = -1, bestGain = 0;
-      for (let j = 0; j < nodeMasks.length; j++) {
-        const gain = popcount(nodeMasks[j].mask & mask);
-        if (gain > bestGain) { bestGain = gain; best = j; }
+    while (remaining.size) {
+      let best = null, bestGain = 0;
+      for (const n of scopedNodes) {
+        let gain = 0;
+        for (const r of n.res || []) if (remaining.has(r)) gain++;
+        if (gain > bestGain) { bestGain = gain; best = n; }
       }
-      if (best < 0) break;
-      ids.push(nodeMasks[best].id);
-      mask &= ~nodeMasks[best].mask;
+      if (!best) break;
+      ids.push(best.id);
+      for (const r of best.res || []) remaining.delete(r);
     }
     minSize = ids.length;
     variants = [{ ids, score: levelScore(ids, byId) }];

@@ -15,7 +15,7 @@ export function qPoint(p0, c, p1, t) {
 
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
-export function edgePath(e) {
+export function edgePoints(e) {
   const a = BY_ID[e.from], b = BY_ID[e.to];
   const c = e.ctrl ? { x: e.ctrl[0], y: e.ctrl[1] } : autoCtrl(a, b);
   const N = 80, pts = [];
@@ -24,7 +24,44 @@ export function edgePath(e) {
   let s = 0; while (s < N && dist(pts[s], a) < tA) s++;
   let t = N; while (t > 0 && dist(pts[t], b) < tB) t--;
   if (t <= s) t = Math.min(N, s + 1);
-  return pts.slice(s, t + 1).map((p, i) => (i === 0 ? "M" : "L") + p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ");
+  return pts.slice(s, t + 1);
+}
+
+export function edgePath(e) {
+  return edgePoints(e).map((p, i) => (i === 0 ? "M" : "L") + p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ");
+}
+
+const EPS = 1e-9;
+
+function cross(o, a, b) {
+  return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+}
+
+function onSegment(a, b, p) {
+  return Math.abs(cross(a, b, p)) <= EPS
+    && Math.min(a.x, b.x) - EPS <= p.x && p.x <= Math.max(a.x, b.x) + EPS
+    && Math.min(a.y, b.y) - EPS <= p.y && p.y <= Math.max(a.y, b.y) + EPS;
+}
+
+function segmentsIntersect(p1, p2, p3, p4) {
+  const d1 = cross(p3, p4, p1), d2 = cross(p3, p4, p2);
+  const d3 = cross(p1, p2, p3), d4 = cross(p1, p2, p4);
+  if (((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS))
+    && ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS))) return true;
+  if (Math.abs(d1) <= EPS && onSegment(p3, p4, p1)) return true;
+  if (Math.abs(d2) <= EPS && onSegment(p3, p4, p2)) return true;
+  if (Math.abs(d3) <= EPS && onSegment(p1, p2, p3)) return true;
+  if (Math.abs(d4) <= EPS && onSegment(p1, p2, p4)) return true;
+  return false;
+}
+
+export function polylinesIntersect(a, b) {
+  for (let i = 0; i < a.length - 1; i++) {
+    for (let j = 0; j < b.length - 1; j++) {
+      if (segmentsIntersect(a[i], a[i + 1], b[j], b[j + 1])) return true;
+    }
+  }
+  return false;
 }
 
 export function makeStars() {
