@@ -1,6 +1,6 @@
 "use strict";
 
-import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES, steelPathRange } from "./data.js";
+import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES, steelPathRange, levelLabel } from "./data.js";
 import { edgePath, makeStars } from "./chart.js";
 import { computeMatch, applyPlanetClick, chartBadgeCounts, resourceChartCounts } from "./search.js";
 
@@ -80,6 +80,7 @@ function render() {
       + `<circle cx="${n.x}" cy="${n.y}" r="${Math.max(3, n.r*0.35).toFixed(1)}" fill="${f.color}" opacity="0.9"/>`
       + `<text x="${n.x}" y="${n.y + n.r + 18}" text-anchor="middle" font-size="${n.r>14?13:11.5}" fill="${labelCol}" letter-spacing="1.5" style="text-transform:uppercase;font-weight:600;pointer-events:none">${esc(n.name)}</text>`
       + (n.res.length ? `<text x="${n.x}" y="${n.y + n.r + 31}" text-anchor="middle" font-size="9" fill="#7c8aa0" style="pointer-events:none">${n.res.length} resources</text>` : "")
+      + (levelLabel(n) ? `<text x="${n.x}" y="${n.y + n.r + 43}" text-anchor="middle" font-size="8" fill="#7c8aa0" style="pointer-events:none">${levelLabel(n)}</text>` : "")
       + `</g>`;
   });
 
@@ -209,7 +210,7 @@ function render() {
   document.getElementById("legend").innerHTML =
     `<div class="row"><svg width="30" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#8ea6cc" stroke-width="2"/><path d="M22 0 L30 4 L22 8 z" fill="#8ea6cc"/></svg>Junction rail (unlock direction)</div>
      <div class="row"><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="#ffd166" stroke-width="2" stroke-dasharray="6 4"/></svg>Void rail (2-way)</div>
-     <div class="row">${Object.values(FACTION).map(f => `<span class="dot" style="background:${f.color}"></span>`).join("")}</div>
+     ${Object.values(FACTION).map(f => `<div class="row"><span class="dot" style="background:${f.color}"></span>${f.label}</div>`).join("")}
      <div class="row">gold ring = contains searched resource</div>`;
 }
 

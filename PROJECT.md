@@ -47,6 +47,7 @@ player's progress.
   note extended; 4 new tests (3 data + 1 search), 28/28 node:test tests
   green (`npm test`).
 - FM-07 done on branch `task/fm-07`: Origin edge fix per Update 38.5 (Jupiter Junction moved from Ceres to Deimos — edge `ceres→jupiter` replaced by `deimos→jupiter`, edge count stays 18; Jupiter `via` updated, Ceres gains a side-branch note); site rebranded to "Resource Map" in `index.html` title and header; 1 new data test, 37/37 node:test tests green (`npm test`).
+- FM-08 done on branch `task/fm-08`: legend lists every faction as a colored dot plus its label (one row per faction); new pure helper `levelLabel` in `js/data.js` renders `lvl · NG+ steel-path` as a small third line under each planet name on the map (no line for nodes without `lvl`: Empyrean proxima nodes, Clan Dojo, Natahgasa); minimal legend CSS fix (`max-width: 260px`, row `flex-wrap: wrap`); 3 new data tests, 40/40 node:test tests green (`npm test`); offline HTTP sanity check returned 200 for all entry points.
 - FM-06 done on branch `task/fm-06`: cross-chart visibility — tab badges
   show matched/hovered node counts per chart during search, resource
   filters, or resource hover; hovering a resource index entry or a
