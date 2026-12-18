@@ -54,4 +54,4 @@ Entry template (from AGENTS.md):
 - Decision: Branch `task/fm-11` was created from the `task/fm-10` head (not `main`) so `planHighlight`/`clearPlan()` exist; `applyUiAction` throws on an unknown action name; a `goto` payload with `chart === undefined` leaves the current chart unchanged; `dispatch()` in `js/app.js` assigns each returned field back to the module-level lets.
 - Alternatives: wait for PR #10 to merge before branching; silently ignore unknown actions.
 - Decided-by: coding-agent
-- Status: Proposed in PR #11
+- Status: Accepted in PR #11
