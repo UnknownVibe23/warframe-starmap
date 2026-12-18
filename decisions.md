@@ -43,3 +43,9 @@ Entry template (from AGENTS.md):
 - Alternatives: keep the literal sum and special-case only the double-counted node; dim the current chart on any hover and only suppress badges.
 - Decided-by: planner
 - Status: Accepted in PR #6
+
+- Context: Card FM-10 locked several planner decisions the card text did not derive: input is the current `selectedRes` filter set with no separate input UI; exact minimum set cover via bitmask DP over distinct selected resources up to 20 (greedy fallback with `approx: true` beyond); enumerate ALL minimum-size covers with a 1000-variant enumeration cap (`capped: true`); display only the top 3 sorted variants (`DISPLAY_CAP = 3`) with a "top 3 of N" summary; level score = sum of level midpoints with lvl-less nodes contributing 0 and tie-breaks on fewer lvl-less nodes then lexicographic ids; min/max sort toggle re-sorts without changing the variant set; highlight reuses the FM-06 search-match ring/dimming/badge machinery.
+- Decision: Implemented exactly as locked: `js/plan.js` `planCovers` runs the bitmask DP over `RES_INDEX` bits with backtracking enumeration (cap 1000) and the greedy fallback past 20 distinct resources; variants carry `score` and are sorted ascending by (score, lvl-less count, ids); the UI renders `sortVariants(variants, dir).slice(0, DISPLAY_CAP)` and clicking a variant merges its node ids into the matched set used by `render()`.
+- Alternatives: ILP/OR-tools solver; showing every variant; per-resource independent minimization without sharing.
+- Decided-by: planner
+- Status: Proposed in PR #10
