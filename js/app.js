@@ -1,6 +1,6 @@
 "use strict";
 
-import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES, levelLabel } from "./data.js";
+import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES, RES_NOTES, levelLabel } from "./data.js";
 import { edgePath, makeStars } from "./chart.js";
 import { computeMatch, applyUiAction, chartBadgeCounts, resourceChartCounts, autocompleteSuggestions } from "./search.js";
 import { planCovers, sortVariants, DISPLAY_CAP } from "./plan.js";
@@ -83,7 +83,8 @@ function renderAc() {
       html += `<div class="ac-head">Resources</div>`;
       sug.resources.forEach(r => {
         acItems.push({ type: "res", res: r });
-        html += `<div class="ac-item" data-idx="${acItems.length - 1}"><span>${esc(r)}</span></div>`;
+        const title = RES_NOTES[r] ? ` title="${esc(RES_NOTES[r])}"` : "";
+        html += `<div class="ac-item" data-idx="${acItems.length - 1}"${title}><span>${esc(r)}</span></div>`;
       });
     }
     if (sug.planets.length) {
@@ -332,7 +333,7 @@ function render() {
         ${exitE.length ? `<dt>${sel.id === "void" ? "Rails to" : "Unlocks"}</dt><dd class="chips">${exitE.map(e => `<button class="chip" data-goto="${e.to}">${esc(BY_ID[e.to].name)}${e.type==="v" ? " · 2-way" : ""}</button>`).join("")}</dd>` : ""}
         ${entryE.length ? `<dt>Reached from</dt><dd class="chips">${entryE.map(e => `<button class="chip" data-goto="${e.from}">${esc(BY_ID[e.from].name)}</button>`).join("")}</dd>` : ""}
         <dt>Farmable resources here</dt>
-        <dd class="chips">${sel.res.length ? sel.res.map(r => `<button class="chip resChip${selectedRes.has(r) ? " active" : ""}" data-res="${esc(r)}">${esc(r)}</button>`).join("") : "none (region resources only on planets)"}</dd>
+        <dd class="chips">${sel.res.length ? sel.res.map(r => `<button class="chip resChip${selectedRes.has(r) ? " active" : ""}" data-res="${esc(r)}"${RES_NOTES[r] ? ` title="${esc(RES_NOTES[r])}"` : ""}>${esc(r)}</button>`).join("") : "none (region resources only on planets)"}</dd>
       </dl>`;
   } else {
     card.innerHTML = resultsHtml + `<div class="hint">Click a planet on the map to see its details and farmable resources.</div>`;
@@ -354,7 +355,12 @@ function render() {
 
   indexEl.innerHTML = RES_NAMES.map(r => {
     const active = ((m.q && r.toLowerCase().includes(m.q)) || selectedRes.has(r)) ? " active" : "";
-    return `<button class="res${active}" data-res="${esc(r)}"><span>${esc(r)}</span><span class="cnt">${RES_INDEX[r].length} planet${RES_INDEX[r].length>1?"s":""}</span></button>`;
+    const note = RES_NOTES[r];
+    const title = note ? ` title="${esc(r)}: ${esc(note)}"` : "";
+    const name = note
+      ? `<div class="resName"><span>${esc(r)}</span><span class="resNote">${esc(note)}</span></div>`
+      : `<span>${esc(r)}</span>`;
+    return `<button class="res${active}" data-res="${esc(r)}"${title}>${name}<span class="cnt">${RES_INDEX[r].length} planet${RES_INDEX[r].length>1?"s":""}</span></button>`;
   }).join("");
   indexEl.querySelectorAll("[data-res]").forEach(b => {
     b.addEventListener("click", () => {

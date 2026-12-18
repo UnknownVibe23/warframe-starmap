@@ -136,6 +136,7 @@
   .res:hover { border-color: var(--gold); }
   .res.active { border-color: var(--gold); color: var(--gold); background: #1a1605; }
   .res .cnt { color: var(--dim); font-size: 11px; }
+  .res .resNote { display: block; font-size: 10px; color: var(--dim); }
   .legend {
     position: absolute; right: 10px; top: 10px; pointer-events: none;
     background: rgba(4,6,12,.8); border: 1px solid #1e293b; border-radius: 8px;
