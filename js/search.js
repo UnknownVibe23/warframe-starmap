@@ -20,6 +20,17 @@ export function computeMatch(query, selectedRes) {
   return { q, matched, resMatches, selected: [...sel], byChart };
 }
 
+export function autocompleteSuggestions(query, resLimit = 8, planetLimit = 8) {
+  const q = (query || "").trim().toLowerCase();
+  if (!q) return { q, resources: [], planets: [] };
+  const resources = RES_NAMES.filter(r => r.toLowerCase().includes(q)).slice(0, resLimit);
+  const planets = ALL_NODES
+    .filter(n => n.name.toLowerCase().includes(q))
+    .slice(0, planetLimit)
+    .map(n => ({ id: n.id, name: n.name, chart: n.chart, chartLabel: n.chartLabel }));
+  return { q, resources, planets };
+}
+
 export function byChartCounts(byChart) {
   const counts = {};
   for (const chartId of Object.keys(byChart || {})) {

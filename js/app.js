@@ -2,7 +2,7 @@
 
 import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES, levelLabel } from "./data.js";
 import { edgePath, makeStars } from "./chart.js";
-import { computeMatch, applyUiAction, chartBadgeCounts, resourceChartCounts } from "./search.js";
+import { computeMatch, applyUiAction, chartBadgeCounts, resourceChartCounts, autocompleteSuggestions } from "./search.js";
 import { planCovers, sortVariants, DISPLAY_CAP } from "./plan.js";
 
 const STARS = makeStars();
@@ -21,9 +21,13 @@ let planApprox = false;
 let planMissing = [];
 let planSortDir = "min";
 let planScope = "";
+let acItems = [];
+let acActive = -1;
 
 const svg = document.getElementById("chart");
 const searchInput = document.getElementById("search");
+const searchWrap = document.getElementById("searchWrap");
+const acEl = document.getElementById("ac");
 const matchInfo = document.getElementById("matchInfo");
 const activeFiltersEl = document.getElementById("activeFilters");
 const card = document.getElementById("card");
@@ -53,6 +57,73 @@ function dispatch(action, payload) {
 
 function syncTabs() {
   chartTabsEl.querySelectorAll("button[data-chart]").forEach(b => b.classList.toggle("active", b.dataset.chart === chart));
+}
+
+function hideAc() {
+  acEl.hidden = true;
+  acEl.innerHTML = "";
+  acItems = [];
+  acActive = -1;
+}
+
+function setAcActive(i) {
+  acActive = i;
+  acEl.querySelectorAll(".ac-item").forEach(row => {
+    row.classList.toggle("active", Number(row.dataset.idx) === i);
+    if (Number(row.dataset.idx) === i) row.scrollIntoView({ block: "nearest" });
+  });
+}
+
+function renderAc() {
+  const sug = autocompleteSuggestions(query);
+  acItems = [];
+  if (query.trim() !== "" && (sug.resources.length || sug.planets.length)) {
+    let html = "";
+    if (sug.resources.length) {
+      html += `<div class="ac-head">Resources</div>`;
+      sug.resources.forEach(r => {
+        acItems.push({ type: "res", res: r });
+        html += `<div class="ac-item" data-idx="${acItems.length - 1}"><span>${esc(r)}</span></div>`;
+      });
+    }
+    if (sug.planets.length) {
+      html += `<div class="ac-head">Planets</div>`;
+      sug.planets.forEach(p => {
+        acItems.push({ type: "planet", planet: p });
+        const tag = p.chart === chart ? "" : `<span class="ac-tag">· ${esc(p.chartLabel)}</span>`;
+        html += `<div class="ac-item" data-idx="${acItems.length - 1}"><span>${esc(p.name)}</span>${tag}</div>`;
+      });
+    }
+    acEl.innerHTML = html;
+    acEl.hidden = false;
+    acEl.querySelectorAll(".ac-item").forEach(row => {
+      row.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        pickAcItem(acItems[Number(row.dataset.idx)]);
+      });
+      row.addEventListener("mouseenter", () => setAcActive(Number(row.dataset.idx)));
+    });
+    setAcActive(acActive >= 0 && acActive < acItems.length ? acActive : -1);
+  } else {
+    hideAc();
+  }
+}
+
+function pickAcItem(item) {
+  if (!item) return;
+  if (item.type === "res") {
+    dispatch("resToggle", item.res);
+    dispatch("searchInput", "");
+    searchInput.value = "";
+  } else {
+    dispatch("goto", { id: item.planet.id, chart: item.planet.chart });
+    syncTabs();
+    dispatch("searchInput", "");
+    searchInput.value = "";
+  }
+  hideAc();
+  render();
+  searchInput.focus();
 }
 
 function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -303,8 +374,28 @@ function render() {
   renderPlan();
 }
 
-searchInput.addEventListener("input", () => { dispatch("searchInput", searchInput.value); render(); });
-document.getElementById("clearBtn").addEventListener("click", () => { searchInput.value = ""; dispatch("clear"); clearPlan(); render(); searchInput.focus(); });
+searchInput.addEventListener("input", () => { dispatch("searchInput", searchInput.value); render(); acActive = -1; renderAc(); });
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { hideAc(); return; }
+  const sug = autocompleteSuggestions(query);
+  const flat = [
+    ...sug.resources.map(r => ({ type: "res", res: r })),
+    ...sug.planets.map(p => ({ type: "planet", planet: p })),
+  ];
+  if (!flat.length) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const dir = e.key === "ArrowDown" ? 1 : -1;
+    acActive = acActive < 0 ? (dir === 1 ? 0 : flat.length - 1) : (acActive + dir + flat.length) % flat.length;
+    renderAc();
+    setAcActive(acActive);
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    pickAcItem(flat[acActive >= 0 ? acActive : 0]);
+  }
+});
+searchWrap.addEventListener("focusout", (e) => { if (!searchWrap.contains(e.relatedTarget)) hideAc(); });
+document.getElementById("clearBtn").addEventListener("click", () => { searchInput.value = ""; dispatch("clear"); clearPlan(); hideAc(); render(); searchInput.focus(); });
 document.getElementById("resetViewBtn").addEventListener("click", () => { dispatch("resetView"); clearPlan(); render(); });
 planBtn.addEventListener("click", () => {
   runPlan();
