@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CHARTS, BY_CHART, ALL_NODES, BY_ID, RES_INDEX, RES_NAMES, levelLabel } from "../js/data.js";
+import { CHARTS, BY_CHART, ALL_NODES, BY_ID, RES_INDEX, RES_NAMES, RES_NOTES, levelLabel } from "../js/data.js";
 
-const EMPYREAN_POOL = ["Titanium","Ticor Plate","Carbides","Cubic Diodes","Asterite","Gallos Rods","Isos","Aucrux","Capacitors","Komms","Nullstones","Tellurium"];
+const EMPYREAN_POOL = ["Titanium","Ticor Plate","Carbides","Cubic Diodes","Asterite","Gallos Rods","Isos","Aucrux Capacitors","Komms","Nullstones","Tellurium"];
 
 test("exactly 3 charts with the expected ids and labels", () => {
   assert.deepEqual(CHARTS.map(c => c.id), ["origin", "empyrean", "tau"]);
@@ -24,7 +24,7 @@ test("origin edges: no edge from ceres; exactly one edge to jupiter, from deimos
   assert.equal(edges.length, 18);
 });
 
-test("empyrean chart has 7 proxima nodes all sharing the 12-item resource pool", () => {
+test("empyrean chart has 7 proxima nodes all sharing the 11-item resource pool", () => {
   const emp = BY_CHART.empyrean;
   assert.equal(emp.nodes.length, 7);
   assert.deepEqual(emp.nodes.map(n => n.id).sort(), ["earthp","neptunep","plutop","saturnp","uranusp","veilp","venusp"]);
@@ -116,6 +116,37 @@ test("RES_INDEX is built over ALL_NODES; Tellurium has 8 entries (uranus + 7 pro
   }
   assert.equal(RES_INDEX["Tellurium"].length, 8);
   assert.deepEqual([...RES_NAMES].sort((a, b) => a.localeCompare(b)), RES_NAMES);
+  assert.equal(RES_NAMES.length, Object.keys(RES_INDEX).length);
+});
+
+test("FM-16 audit fixes: ceres, uranus, lua, zariman res arrays match the wiki region resources", () => {
+  assert.deepEqual(BY_ID.ceres.res, ["Alloy Plate","Circuits","Orokin Cell","Detonite Ampule","Carbides"]);
+  assert.deepEqual(BY_ID.uranus.res, ["Polymer Bundle","Plastids","Gallium","Detonite Ampule","Tellurium"]);
+  assert.deepEqual(BY_ID.lua.res, ["Ferrite","Rubedo","Neurodes","Detonite Ampule"]);
+  assert.deepEqual(BY_ID.zariman.res, ["Ferrite","Alloy Plate","Voidgel Orb","Entrati Lanthorn"]);
+});
+
+test("RES_NOTES has exactly the 5 locked entries with exact strings", () => {
+  assert.deepEqual(RES_NOTES, {
+    "Argon Crystal": "Void only; decays outside the Void",
+    "Cryotic": "Excavation missions only",
+    "Fass Residue": "Cambion Drift (Deimos open world) only",
+    "Vome Residue": "Cambion Drift (Deimos open world) only",
+    "Toroid": "Orb Vallis (Venus open world): caves & Raknoids; Fortuna bounties"
+  });
+});
+
+test("RES_INDEX special resources: Cryotic on 6 excavation planets, Fass/Vome on deimos, Toroid on venus", () => {
+  assert.deepEqual(RES_INDEX["Cryotic"].map(n => n.id).sort(), ["earth","europa","mars","neptune","pluto","venus"]);
+  assert.deepEqual(RES_INDEX["Fass Residue"].map(n => n.id), ["deimos"]);
+  assert.deepEqual(RES_INDEX["Vome Residue"].map(n => n.id), ["deimos"]);
+  assert.deepEqual(RES_INDEX["Toroid"].map(n => n.id), ["venus"]);
+});
+
+test("RES_INDEX Detonite Ampule has exactly 7 nodes (earth, mercury, saturn, ceres, sedna, uranus, lua); Tellurium stays 8", () => {
+  assert.deepEqual(RES_INDEX["Detonite Ampule"].map(n => n.id).sort(),
+    ["ceres","earth","lua","mercury","saturn","sedna","uranus"]);
+  assert.equal(RES_INDEX["Tellurium"].length, 8);
 });
 
 test("levelLabel: jupiter (lvl [15,40]) returns exactly \"15-40\"", () => {

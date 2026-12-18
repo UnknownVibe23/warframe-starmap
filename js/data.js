@@ -10,7 +10,15 @@ export const FACTION = {
   FornaxDrowners: { color: "#e879f9", label: "Fornax Drowners" }
 };
 
-const EMPYREAN_RES = ["Titanium","Ticor Plate","Carbides","Cubic Diodes","Asterite","Gallos Rods","Isos","Aucrux","Capacitors","Komms","Nullstones","Tellurium"];
+const EMPYREAN_RES = ["Titanium","Ticor Plate","Carbides","Cubic Diodes","Asterite","Gallos Rods","Isos","Aucrux Capacitors","Komms","Nullstones","Tellurium"];
+
+export const RES_NOTES = {
+  "Argon Crystal": "Void only; decays outside the Void",
+  "Cryotic": "Excavation missions only",
+  "Fass Residue": "Cambion Drift (Deimos open world) only",
+  "Vome Residue": "Cambion Drift (Deimos open world) only",
+  "Toroid": "Orb Vallis (Venus open world): caves & Raknoids; Fortuna bounties"
+};
 
 export const CHARTS = [
   {
@@ -19,25 +27,25 @@ export const CHARTS = [
     nodes: [
       { id:"void",      name:"The Void",   x:97,  y:500, r:15, fac:"Corrupted", lvl:[10,45], open:"", via:"No junction: branches open automatically from Phobos, Europa, Neptune, Sedna", note:"Argon Crystal decays over time.", res:["Ferrite","Rubedo","Argon Crystal","Control Module"] },
       { id:"dojo",      name:"Clan Dojo",  x:97,  y:690, r:11, fac:"Tenno", open:"", via:"Clan menu, no rail", dashed:true, res:[] },
-      { id:"europa",    name:"Europa",     x:251, y:500, r:12, fac:"Corpus", lvl:[18,33], open:"", via:"Europa Junction on Jupiter", res:["Morphics","Rubedo","Fieldron Sample","Control Module","Cubic Diodes"] },
+      { id:"europa",    name:"Europa",     x:251, y:500, r:12, fac:"Corpus", lvl:[18,33], open:"", via:"Europa Junction on Jupiter", res:["Morphics","Rubedo","Fieldron Sample","Control Module","Cubic Diodes","Cryotic"] },
       { id:"jupiter",   name:"Jupiter",    x:328, y:500, r:17, fac:"Corpus", lvl:[15,40], open:"", via:"Jupiter Junction on Deimos", res:["Salvage","Hexenon","Neural Sensors","Alloy Plate"] },
       { id:"saturn",    name:"Saturn",     x:405, y:690, r:16, fac:"Grineer", lvl:[21,36], open:"", via:"Saturn Junction on Jupiter", res:["Nano Spores","Plastids","Orokin Cell","Detonite Ampule"] },
-      { id:"uranus",    name:"Uranus",     x:482, y:750, r:14, fac:"Grineer", lvl:[24,37], open:"", via:"Uranus Junction on Saturn", res:["Polymer Bundle","Plastids","Gallium","Tellurium"] },
+      { id:"uranus",    name:"Uranus",     x:482, y:750, r:14, fac:"Grineer", lvl:[24,37], open:"", via:"Uranus Junction on Saturn", res:["Polymer Bundle","Plastids","Gallium","Detonite Ampule","Tellurium"] },
       { id:"mercury",   name:"Mercury",    x:482, y:595, r:14, fac:"Grineer", lvl:[6,11], open:"", via:"Mercury Junction on Venus", res:["Ferrite","Polymer Bundle","Morphics","Detonite Ampule"] },
-      { id:"ceres",     name:"Ceres",      x:482, y:405, r:13, fac:"Grineer", lvl:[12,25], open:"", via:"Ceres Junction on Mars", note:"Side branch off Mars; no outgoing junction since Update 38.5", res:["Alloy Plate","Circuits","Orokin Cell","Carbides"] },
+      { id:"ceres",     name:"Ceres",      x:482, y:405, r:13, fac:"Grineer", lvl:[12,25], open:"", via:"Ceres Junction on Mars", note:"Side branch off Mars; no outgoing junction since Update 38.5", res:["Alloy Plate","Circuits","Orokin Cell","Detonite Ampule","Carbides"] },
       { id:"sedna",     name:"Sedna",      x:482, y:120, r:12, fac:"Grineer", lvl:[30,85], open:"", via:"Sedna Junction on Eris", res:["Alloy Plate","Rubedo","Salvage","Detonite Ampule"] },
-      { id:"venus",     name:"Venus",      x:559, y:640, r:17, fac:"Corpus", lvl:[3,18], open:"Orb Vallis · Fortuna", via:"Venus Junction on Earth", res:["Alloy Plate","Polymer Bundle","Circuits","Fieldron Sample"] },
-      { id:"deimos",    name:"Deimos",     x:559, y:500, r:12, fac:"Infested", lvl:[12,35], open:"Cambion Drift · Necralisk", via:"Deimos Junction on Mars (no tasks)", res:["Nano Spores","Mutagen Sample","Orokin Cell","Neurodes"] },
-      { id:"earth",     name:"Earth",      x:636, y:595, r:17, fac:"Grineer", lvl:[1,25], open:"Plains of Eidolon · Cetus", via:"Starting planet (Vor's Prize)", res:["Ferrite","Rubedo","Neurodes","Detonite Ampule"] },
-      { id:"mars",      name:"Mars",       x:636, y:405, r:16, fac:"Grineer", lvl:[8,20], open:"", via:"Mars Junction on Earth", res:["Gallium","Morphics","Salvage","Fieldron Sample"] },
+      { id:"venus",     name:"Venus",      x:559, y:640, r:17, fac:"Corpus", lvl:[3,18], open:"Orb Vallis · Fortuna", via:"Venus Junction on Earth", res:["Alloy Plate","Polymer Bundle","Circuits","Fieldron Sample","Toroid","Cryotic"] },
+      { id:"deimos",    name:"Deimos",     x:559, y:500, r:12, fac:"Infested", lvl:[12,35], open:"Cambion Drift · Necralisk", via:"Deimos Junction on Mars (no tasks)", res:["Nano Spores","Mutagen Sample","Orokin Cell","Neurodes","Fass Residue","Vome Residue"] },
+      { id:"earth",     name:"Earth",      x:636, y:595, r:17, fac:"Grineer", lvl:[1,25], open:"Plains of Eidolon · Cetus", via:"Starting planet (Vor's Prize)", res:["Ferrite","Rubedo","Neurodes","Detonite Ampule","Cryotic"] },
+      { id:"mars",      name:"Mars",       x:636, y:405, r:16, fac:"Grineer", lvl:[8,20], open:"", via:"Mars Junction on Earth", res:["Gallium","Morphics","Salvage","Fieldron Sample","Cryotic"] },
       { id:"phobos",    name:"Phobos",     x:690, y:320, r:11, fac:"Corpus", lvl:[10,25], open:"", via:"Phobos Junction on Mars", res:["Rubedo","Morphics","Plastids","Alloy Plate"] },
-      { id:"neptune",   name:"Neptune",    x:790, y:595, r:14, fac:"Corpus", lvl:[27,40], open:"", via:"Neptune Junction on Uranus", res:["Nano Spores","Ferrite","Control Module","Fieldron Sample"] },
+      { id:"neptune",   name:"Neptune",    x:790, y:595, r:14, fac:"Corpus", lvl:[27,40], open:"", via:"Neptune Junction on Uranus", res:["Nano Spores","Ferrite","Control Module","Fieldron Sample","Cryotic"] },
       { id:"eris",      name:"Eris",       x:790, y:310, r:12, fac:"Infested", lvl:[30,45], open:"", via:"Eris Junction on Pluto", res:["Nano Spores","Plastids","Neurodes","Mutagen Sample"] },
-      { id:"pluto",     name:"Pluto",      x:867, y:405, r:13, fac:"Corpus", lvl:[30,45], open:"", via:"Pluto Junction on Neptune", res:["Rubedo","Morphics","Plastids","Alloy Plate","Fieldron Sample"] },
-      { id:"zariman",   name:"Zariman",    x:110, y:330, r:11, fac:"Story", lvl:[50,55], quest:true, via:"Late-game story quest", res:[] },
+      { id:"pluto",     name:"Pluto",      x:867, y:405, r:13, fac:"Corpus", lvl:[30,45], open:"", via:"Pluto Junction on Neptune", res:["Rubedo","Morphics","Plastids","Alloy Plate","Fieldron Sample","Cryotic"] },
+      { id:"zariman",   name:"Zariman",    x:110, y:330, r:11, fac:"Story", lvl:[50,55], quest:true, via:"Late-game story quest", res:["Ferrite","Alloy Plate","Voidgel Orb","Entrati Lanthorn"] },
       { id:"duviri",    name:"Duviri",     x:275, y:750, r:11, fac:"Story", lvl:[55,60], quest:true, via:"Duviri Paradox quest or Paradox Path", res:[] },
       { id:"hollvania", name:"Höllvania",  x:590, y:755, r:11, fac:"Story", lvl:[65,70], quest:true, via:"Late-game story quest (1999)", res:[] },
-      { id:"lua",       name:"Lua",        x:710, y:690, r:11, fac:"Story", lvl:[25,40], quest:true, via:"Main story quest", res:[] }
+      { id:"lua",       name:"Lua",        x:710, y:690, r:11, fac:"Story", lvl:[25,40], quest:true, via:"Main story quest", res:["Ferrite","Rubedo","Neurodes","Detonite Ampule"] }
     ],
     edges: [
       { from:"earth", to:"venus", type:"j" },

@@ -41,6 +41,12 @@ test('computeMatch("cell", new Set(["Tellurium"])) matches ceres, deimos, saturn
   assert.equal(m.byChart.empyrean.length, 7);
 });
 
+test('computeMatch("cryotic", new Set()) matches exactly venus, earth, mars, europa, neptune, pluto', () => {
+  const m = computeMatch("cryotic", new Set());
+  assert.deepEqual([...m.matched].sort(), ["earth", "europa", "mars", "neptune", "pluto", "venus"]);
+  assert.ok(m.resMatches.includes("Cryotic"));
+});
+
 test('computeMatch("", new Set(["Distilled Lashali"])) matches exactly perita with byChart.tau = ["perita"] and byChart.origin undefined', () => {
   const m = computeMatch("", new Set(["Distilled Lashali"]));
   assert.deepEqual([...m.matched], ["perita"]);
