@@ -60,3 +60,68 @@ export function applyPlanetClick(selected, id) {
   const next = toggleSelection(selected, id);
   return { selected: next, hovered: next };
 }
+
+export function applyUiAction(state, action, payload) {
+  const next = {
+    selected: state.selected,
+    hovered: state.hovered,
+    hoverRes: state.hoverRes,
+    query: state.query,
+    selectedRes: new Set(state.selectedRes),
+    chart: state.chart,
+  };
+  switch (action) {
+    case "planetClick": {
+      const st = applyPlanetClick(state.selected, payload);
+      next.selected = st.selected;
+      next.hovered = st.hovered;
+      next.hoverRes = null;
+      break;
+    }
+    case "goto": {
+      next.selected = payload.id;
+      next.hovered = null;
+      next.hoverRes = null;
+      if (payload.chart !== undefined && payload.chart !== state.chart) next.chart = payload.chart;
+      break;
+    }
+    case "clear": {
+      next.query = "";
+      next.selectedRes = new Set();
+      next.hovered = null;
+      next.hoverRes = null;
+      break;
+    }
+    case "resetView": {
+      next.selected = null;
+      next.hovered = null;
+      next.hoverRes = null;
+      break;
+    }
+    case "backgroundClick": {
+      next.selected = null;
+      next.hovered = null;
+      next.hoverRes = null;
+      break;
+    }
+    case "tabSwitch": {
+      next.chart = payload;
+      next.selected = null;
+      next.hovered = null;
+      next.hoverRes = null;
+      break;
+    }
+    case "resToggle": {
+      if (next.selectedRes.has(payload)) next.selectedRes.delete(payload);
+      else next.selectedRes.add(payload);
+      break;
+    }
+    case "searchInput": {
+      next.query = payload;
+      break;
+    }
+    default:
+      throw new Error(`unknown ui action: ${action}`);
+  }
+  return next;
+}

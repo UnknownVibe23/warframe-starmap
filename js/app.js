@@ -2,7 +2,7 @@
 
 import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES, steelPathRange, levelLabel } from "./data.js";
 import { edgePath, makeStars } from "./chart.js";
-import { computeMatch, applyPlanetClick, chartBadgeCounts, resourceChartCounts } from "./search.js";
+import { computeMatch, applyUiAction, chartBadgeCounts, resourceChartCounts } from "./search.js";
 import { planCovers, sortVariants, DISPLAY_CAP } from "./plan.js";
 
 const STARS = makeStars();
@@ -37,11 +37,18 @@ function neighbors(id) {
   return set;
 }
 
-function setChart(id) {
-  chart = id;
-  selected = null;
-  hovered = null;
-  chartTabsEl.querySelectorAll("button[data-chart]").forEach(b => b.classList.toggle("active", b.dataset.chart === id));
+function dispatch(action, payload) {
+  const st = applyUiAction({ selected, hovered, hoverRes, query, selectedRes, chart }, action, payload);
+  selected = st.selected;
+  hovered = st.hovered;
+  hoverRes = st.hoverRes;
+  query = st.query;
+  selectedRes = st.selectedRes;
+  chart = st.chart;
+}
+
+function syncTabs() {
+  chartTabsEl.querySelectorAll("button[data-chart]").forEach(b => b.classList.toggle("active", b.dataset.chart === chart));
 }
 
 function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -77,8 +84,9 @@ function renderPlan() {
   });
   planResults.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (b.dataset.chart && b.dataset.chart !== chart) setChart(b.dataset.chart);
-    selected = b.dataset.goto; hovered = null; render();
+    dispatch("goto", { id: b.dataset.goto, chart: b.dataset.chart });
+    syncTabs();
+    render();
   }));
 }
 
@@ -116,12 +124,14 @@ function render() {
     const isFocus = focus === n.id;
     const isMatch = filtering && hl.has(n.id);
     const ring = isMatch ? `<circle cx="${n.x}" cy="${n.y}" r="${n.r + 6}" fill="none" stroke="#ffd166" stroke-width="2.4"/>` : "";
+    const selRing = (filtering && selected === n.id) ? `<circle cx="${n.x}" cy="${n.y}" r="${n.r + 10}" stroke="#f1f5f9" stroke-width="2" fill="none"/>` : "";
     const body = n.quest
       ? `<rect x="${n.x-10}" y="${n.y-10}" width="20" height="20" rx="4" transform="rotate(45 ${n.x} ${n.y})" fill="#0b1524" stroke="${f.color}" stroke-width="${isFocus||isMatch?2:1.4}" stroke-dasharray="4 3"/>`
       : `<circle cx="${n.x}" cy="${n.y}" r="${n.r}" fill="#0b1524" stroke="${f.color}" stroke-width="${isFocus||isMatch?2.6:1.6}" ${n.dashed?'stroke-dasharray="4 3"':''}/>`;
     const labelCol = (isFocus || isMatch) ? "#f1f5f9" : "#cbd5e1";
     s += `<g data-id="${n.id}" opacity="${op}" style="cursor:pointer">`
       + ring
+      + selRing
       + `<circle cx="${n.x}" cy="${n.y}" r="${(n.r*1.9).toFixed(1)}" fill="${f.color}" opacity="${isMatch ? 0.4 : isFocus ? 0.35 : 0.16}"/>`
       + body
       + `<circle cx="${n.x}" cy="${n.y}" r="${Math.max(3, n.r*0.35).toFixed(1)}" fill="${f.color}" opacity="0.9"/>`
@@ -135,8 +145,8 @@ function render() {
 
   svg.querySelectorAll("g[data-id]").forEach(g => {
     g.addEventListener("click", () => {
-      const st = applyPlanetClick(selected, g.dataset.id);
-      selected = st.selected; hovered = st.hovered; render();
+      dispatch("planetClick", g.dataset.id);
+      render();
     });
     g.addEventListener("mouseenter", () => { hovered = g.dataset.id; render(); });
     g.addEventListener("mouseleave", () => { hovered = null; render(); });
@@ -193,8 +203,9 @@ function render() {
   });
 
   matchInfo.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => {
-    if (b.dataset.chart && b.dataset.chart !== chart) setChart(b.dataset.chart);
-    selected = b.dataset.goto; hovered = null; render();
+    dispatch("goto", { id: b.dataset.goto, chart: b.dataset.chart });
+    syncTabs();
+    render();
   }));
 
   activeFiltersEl.innerHTML = [...selectedRes].map(r =>
@@ -233,13 +244,13 @@ function render() {
   }
 
   card.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => {
-    if (b.dataset.chart && b.dataset.chart !== chart) setChart(b.dataset.chart);
-    selected = b.dataset.goto; hovered = null; render();
+    dispatch("goto", { id: b.dataset.goto, chart: b.dataset.chart });
+    syncTabs();
+    render();
   }));
   card.querySelectorAll("[data-res]").forEach(b => {
     b.addEventListener("click", () => {
-      const r = b.dataset.res;
-      if (selectedRes.has(r)) selectedRes.delete(r); else selectedRes.add(r);
+      dispatch("resToggle", b.dataset.res);
       render();
     });
     b.addEventListener("mouseenter", () => { hoverRes = b.dataset.res; render(); });
@@ -252,8 +263,7 @@ function render() {
   }).join("");
   indexEl.querySelectorAll("[data-res]").forEach(b => {
     b.addEventListener("click", () => {
-      const r = b.dataset.res;
-      if (selectedRes.has(r)) selectedRes.delete(r); else selectedRes.add(r);
+      dispatch("resToggle", b.dataset.res);
       render();
     });
     b.addEventListener("mouseenter", () => { hoverRes = b.dataset.res; render(); });
@@ -269,9 +279,9 @@ function render() {
   renderPlan();
 }
 
-searchInput.addEventListener("input", () => { query = searchInput.value; render(); });
-document.getElementById("clearBtn").addEventListener("click", () => { searchInput.value = ""; query = ""; selectedRes.clear(); clearPlan(); render(); searchInput.focus(); });
-document.getElementById("resetViewBtn").addEventListener("click", () => { selected = null; hovered = null; clearPlan(); render(); });
+searchInput.addEventListener("input", () => { dispatch("searchInput", searchInput.value); render(); });
+document.getElementById("clearBtn").addEventListener("click", () => { searchInput.value = ""; dispatch("clear"); clearPlan(); render(); searchInput.focus(); });
+document.getElementById("resetViewBtn").addEventListener("click", () => { dispatch("resetView"); clearPlan(); render(); });
 planBtn.addEventListener("click", () => {
   const r = planCovers([...selectedRes]);
   planVariants = r.variants;
@@ -286,7 +296,10 @@ planSortEl.querySelectorAll("button[data-plan-sort]").forEach(b => b.addEventLis
   planSortEl.querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
   renderPlan();
 }));
-chartTabsEl.querySelectorAll("button[data-chart]").forEach(b => b.addEventListener("click", () => { setChart(b.dataset.chart); render(); }));
-svg.addEventListener("click", (e) => { if (e.target === svg) { selected = null; hovered = null; render(); } });
+chartTabsEl.querySelectorAll("button[data-chart]").forEach(b => b.addEventListener("click", () => { dispatch("tabSwitch", b.dataset.chart); clearPlan(); syncTabs(); render(); }));
+svg.addEventListener("click", (e) => { if (e.target === svg) { dispatch("backgroundClick"); clearPlan(); render(); } });
+
+document.getElementById("chartWrap").addEventListener("mouseleave", () => { if (hovered) { hovered = null; render(); } });
+document.getElementById("side").addEventListener("mouseleave", () => { if (hoverRes) { hoverRes = null; render(); } });
 
 render();
