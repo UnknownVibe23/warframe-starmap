@@ -61,3 +61,9 @@ Entry template (from AGENTS.md):
 - Alternatives: count unknown resources as missing unscoped too; reset the scope on Clear/Reset; show the scope as a prefix instead of after "planets minimum".
 - Decided-by: planner
 - Status: Accepted in PR #12
+
+- Context: Card FM-16 locked the RES_NOTES content, the note display locations (index rows, card chips, autocomplete rows) and the row `title` format, but left the exact index-row markup and the `.resNote` CSS values as "e.g.".
+- Decision: Index rows with a note wrap the resource name in `<div class="resName">` containing the name span plus `<span class="resNote">`; the single new CSS rule is `.res .resNote { display: block; font-size: 10px; color: var(--dim); }`; chip and autocomplete titles carry just the note string, index rows carry `<res>: <note>`.
+- Alternatives: inline note after the count; a two-column grid on `.res`.
+- Decided-by: coding-agent
+- Status: Proposed in PR #16
