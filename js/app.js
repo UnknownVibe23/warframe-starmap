@@ -3,6 +3,7 @@
 import { FACTION, CHARTS, BY_CHART, BY_ID, RES_INDEX, RES_NAMES, steelPathRange, levelLabel } from "./data.js";
 import { edgePath, makeStars } from "./chart.js";
 import { computeMatch, applyPlanetClick, chartBadgeCounts, resourceChartCounts } from "./search.js";
+import { planCovers, sortVariants, DISPLAY_CAP } from "./plan.js";
 
 const STARS = makeStars();
 
@@ -12,6 +13,12 @@ let hovered = null;
 let query = "";
 let selectedRes = new Set();
 let hoverRes = null;
+let planHighlight = new Set();
+let planVariants = [];
+let planMinSize = 0;
+let planCapped = false;
+let planApprox = false;
+let planSortDir = "min";
 
 const svg = document.getElementById("chart");
 const searchInput = document.getElementById("search");
@@ -20,6 +27,9 @@ const activeFiltersEl = document.getElementById("activeFilters");
 const card = document.getElementById("card");
 const indexEl = document.getElementById("index");
 const chartTabsEl = document.getElementById("chartTabs");
+const planBtn = document.getElementById("planBtn");
+const planSortEl = document.getElementById("planSort");
+const planResults = document.getElementById("planResults");
 
 function neighbors(id) {
   const set = new Set();
@@ -36,6 +46,42 @@ function setChart(id) {
 
 function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
+function clearPlan() {
+  planHighlight = new Set();
+  planVariants = [];
+  planMinSize = 0;
+  planCapped = false;
+  planApprox = false;
+  planResults.innerHTML = "";
+}
+
+function renderPlan() {
+  planBtn.disabled = selectedRes.size === 0;
+  if (!planVariants.length) { planResults.innerHTML = ""; return; }
+  const nRes = [...selectedRes].filter(r => RES_INDEX[r]).length;
+  const shown = sortVariants(planVariants, planSortDir).slice(0, DISPLAY_CAP);
+  let html = `<div class="planSummary">${nRes} resources -> ${planMinSize} planets minimum${planApprox ? " (approximate)" : ""} — top 3 of ${planCapped ? "1000+" : planVariants.length} optimal variants</div>`;
+  shown.forEach(v => {
+    const active = planHighlight.size === v.ids.length && v.ids.every(id => planHighlight.has(id));
+    html += `<div class="planRow${active ? " active" : ""}" data-variant="${v.ids.join(",")}">`
+      + `<span class="planMeta">${v.ids.length} planets · lvl score ${v.score}</span>`
+      + `<span class="chips">${v.ids.map(id => `<button class="chip" data-chart="${BY_ID[id].chart}" data-goto="${id}">${esc(BY_ID[id].name)}</button>`).join("")}</span>`
+      + `</div>`;
+  });
+  planResults.innerHTML = html;
+  planResults.querySelectorAll(".planRow").forEach(row => {
+    row.addEventListener("click", () => {
+      planHighlight = new Set(row.dataset.variant.split(","));
+      render();
+    });
+  });
+  planResults.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (b.dataset.chart && b.dataset.chart !== chart) setChart(b.dataset.chart);
+    selected = b.dataset.goto; hovered = null; render();
+  }));
+}
+
 function render() {
   const cd = BY_CHART[chart];
   const nodes = cd.nodes;
@@ -43,9 +89,10 @@ function render() {
   const m = computeMatch(query, selectedRes);
   const hasFilter = m.q !== "" || selectedRes.size > 0;
   const hoverHitsHere = hoverRes != null && (RES_INDEX[hoverRes] || []).some(n => n.chart === chart);
-  const filtering = hasFilter || hoverHitsHere;
+  const filtering = hasFilter || hoverHitsHere || planHighlight.size > 0;
   const hl = new Set(m.matched);
   if (hoverRes && RES_INDEX[hoverRes]) RES_INDEX[hoverRes].forEach(n => hl.add(n.id));
+  planHighlight.forEach(id => hl.add(id));
   const focus = filtering ? null : (hovered || selected);
   const nset = focus ? neighbors(focus) : new Set();
 
@@ -126,12 +173,18 @@ function render() {
   if (hasFilter || hoverRes) matchInfo.innerHTML = infoParts.length ? infoParts.join(" &nbsp;·&nbsp; ") : (hasFilter ? "no matches" : "");
   else matchInfo.textContent = "";
 
-  const badgeCounts = chartBadgeCounts(m.byChart, hoverRes);
+  const mergedByChart = {};
+  for (const cid of Object.keys(m.byChart)) mergedByChart[cid] = [...m.byChart[cid]];
+  planHighlight.forEach(id => {
+    const n = BY_ID[id];
+    if (n) (mergedByChart[n.chart] = mergedByChart[n.chart] || []).push(id);
+  });
+  const badgeCounts = chartBadgeCounts(mergedByChart, hoverRes);
   chartTabsEl.querySelectorAll("button[data-chart]").forEach(b => {
     b.querySelectorAll(".tbadge").forEach(s => s.remove());
     const cid = b.dataset.chart;
     const n = badgeCounts[cid] || 0;
-    if (n > 0 && (hasFilter || hoverRes != null)) {
+    if (n > 0 && (hasFilter || hoverRes != null || planHighlight.size > 0)) {
       const s = document.createElement("span");
       s.className = "tbadge";
       s.textContent = n;
@@ -212,11 +265,27 @@ function render() {
      <div class="row"><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="#ffd166" stroke-width="2" stroke-dasharray="6 4"/></svg>Void rail (2-way)</div>
      ${Object.values(FACTION).map(f => `<div class="row"><span class="dot" style="background:${f.color}"></span>${f.label}</div>`).join("")}
      <div class="row">gold ring = contains searched resource</div>`;
+
+  renderPlan();
 }
 
 searchInput.addEventListener("input", () => { query = searchInput.value; render(); });
-document.getElementById("clearBtn").addEventListener("click", () => { searchInput.value = ""; query = ""; selectedRes.clear(); render(); searchInput.focus(); });
-document.getElementById("resetViewBtn").addEventListener("click", () => { selected = null; hovered = null; render(); });
+document.getElementById("clearBtn").addEventListener("click", () => { searchInput.value = ""; query = ""; selectedRes.clear(); clearPlan(); render(); searchInput.focus(); });
+document.getElementById("resetViewBtn").addEventListener("click", () => { selected = null; hovered = null; clearPlan(); render(); });
+planBtn.addEventListener("click", () => {
+  const r = planCovers([...selectedRes]);
+  planVariants = r.variants;
+  planMinSize = r.minSize;
+  planCapped = r.capped;
+  planApprox = r.approx;
+  planHighlight = new Set();
+  render();
+});
+planSortEl.querySelectorAll("button[data-plan-sort]").forEach(b => b.addEventListener("click", () => {
+  planSortDir = b.dataset.planSort;
+  planSortEl.querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+  renderPlan();
+}));
 chartTabsEl.querySelectorAll("button[data-chart]").forEach(b => b.addEventListener("click", () => { setChart(b.dataset.chart); render(); }));
 svg.addEventListener("click", (e) => { if (e.target === svg) { selected = null; hovered = null; render(); } });
 
