@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CHARTS, BY_CHART, ALL_NODES, BY_ID, RES_INDEX, RES_NAMES } from "../js/data.js";
+import { CHARTS, BY_CHART, ALL_NODES, BY_ID, RES_INDEX, RES_NAMES, steelPathRange, levelLabel } from "../js/data.js";
 
 const EMPYREAN_POOL = ["Titanium","Ticor Plate","Carbides","Cubic Diodes","Asterite","Gallos Rods","Isos","Aucrux","Capacitors","Komms","Nullstones","Tellurium"];
 
@@ -116,4 +116,27 @@ test("RES_INDEX is built over ALL_NODES; Tellurium has 8 entries (uranus + 7 pro
   }
   assert.equal(RES_INDEX["Tellurium"].length, 8);
   assert.deepEqual([...RES_NAMES].sort((a, b) => a.localeCompare(b)), RES_NAMES);
+});
+
+test("levelLabel: jupiter (lvl [15,40]) returns exactly \"15-40 · NG+ 115-140\"", () => {
+  assert.equal(levelLabel(BY_ID.jupiter), "15-40 · NG+ 115-140");
+});
+
+test("levelLabel: nodes without lvl (dojo, natahgasa, every empyrean proxima) return null", () => {
+  assert.equal(levelLabel(BY_ID.dojo), null);
+  assert.equal(levelLabel(BY_ID.natahgasa), null);
+  for (const n of BY_CHART.empyrean.nodes) {
+    assert.equal(levelLabel(n), null, `${n.id} must have no level label`);
+  }
+});
+
+test("levelLabel: every node with lvl returns a string containing \"NG+\" matching its steel path range", () => {
+  for (const n of ALL_NODES) {
+    if (!n.lvl) continue;
+    const label = levelLabel(n);
+    assert.equal(typeof label, "string", `${n.id} label not a string`);
+    assert.ok(label.includes("NG+"), `${n.id} label missing NG+: ${label}`);
+    const sp = steelPathRange(n.lvl);
+    assert.equal(label, `${n.lvl[0]}-${n.lvl[1]} · NG+ ${sp[0]}-${sp[1]}`, `${n.id} label mismatch`);
+  }
 });
