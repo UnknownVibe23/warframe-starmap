@@ -81,9 +81,9 @@ test("synthetic fixture: more than 20 distinct resources uses the greedy fallbac
   assert.deepEqual([...r.variants[0].ids].sort(), ["big", "rest"]);
 });
 
-test("planCovers([]) and unknown resources return the empty plan", () => {
-  assert.deepEqual(planCovers([]), { minSize: 0, variants: [], capped: false, approx: false });
-  assert.deepEqual(planCovers(["Not A Resource"]), { minSize: 0, variants: [], capped: false, approx: false });
+test("planCovers([]) and unknown resources return the empty plan with missing: []", () => {
+  assert.deepEqual(planCovers([]), { minSize: 0, variants: [], capped: false, approx: false, missing: [] });
+  assert.deepEqual(planCovers(["Not A Resource"]), { minSize: 0, variants: [], capped: false, approx: false, missing: [] });
 });
 
 test("planCovers([\"Hexenon\",\"Neural Sensors\"]) -> minSize 1, the single variant is exactly jupiter", () => {
@@ -143,4 +143,48 @@ test("real data: every enumerated variant of a multi-resource selection covers a
     v.ids.forEach(id => BY_ID[id].res.forEach(x => covered.add(x)));
     for (const s of sel) assert.ok(covered.has(s), `${s} covered by ${v.ids}`);
   }
+});
+
+test("scope origin: Tellurium -> minSize 1, exactly 1 variant (uranus), missing []", () => {
+  const r = planCovers(["Tellurium"], "origin");
+  assert.equal(r.minSize, 1);
+  assert.equal(r.variants.length, 1);
+  assert.deepEqual(r.variants[0].ids, ["uranus"]);
+  assert.equal(r.capped, false);
+  assert.equal(r.approx, false);
+  assert.deepEqual(r.missing, []);
+});
+
+test("scope empyrean: Tellurium -> minSize 1, 7 variants (all proxima), missing []", () => {
+  const r = planCovers(["Tellurium"], "empyrean");
+  assert.equal(r.minSize, 1);
+  assert.equal(r.variants.length, 7);
+  assert.deepEqual([...r.variants.map(v => v.ids[0])].sort(),
+    ["earthp", "neptunep", "plutop", "saturnp", "uranusp", "veilp", "venusp"]);
+  assert.deepEqual(r.missing, []);
+  for (const v of r.variants) assert.equal(BY_ID[v.ids[0]].chart, "empyrean");
+});
+
+test("scope tau: Hexenon + Neural Sensors -> minSize 0, variants [], missing both resources", () => {
+  const r = planCovers(["Hexenon", "Neural Sensors"], "tau");
+  assert.deepEqual(r, { minSize: 0, variants: [], capped: false, approx: false, missing: ["Hexenon", "Neural Sensors"] });
+});
+
+test("scope with a mix: Hexenon + Distilled Lashali on origin -> cover uses jupiter only, Lashali missing", () => {
+  const r = planCovers(["Hexenon", "Distilled Lashali"], "origin");
+  assert.equal(r.minSize, 1);
+  assert.equal(r.variants.length, 1);
+  assert.deepEqual(r.variants[0].ids, ["jupiter"]);
+  assert.deepEqual(r.missing, ["Distilled Lashali"]);
+});
+
+test("unscoped calls still return missing: [] and previous results unchanged", () => {
+  const r = planCovers(["Tellurium"]);
+  assert.deepEqual(r.missing, []);
+  assert.equal(r.minSize, 1);
+  assert.equal(r.variants.length, 8);
+  const r2 = planCovers(["Hexenon", "Neural Sensors"]);
+  assert.deepEqual(r2.missing, []);
+  assert.equal(r2.minSize, 1);
+  assert.deepEqual(r2.variants[0].ids, ["jupiter"]);
 });

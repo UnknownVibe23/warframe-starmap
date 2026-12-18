@@ -18,7 +18,9 @@ let planVariants = [];
 let planMinSize = 0;
 let planCapped = false;
 let planApprox = false;
+let planMissing = [];
 let planSortDir = "min";
+let planScope = "";
 
 const svg = document.getElementById("chart");
 const searchInput = document.getElementById("search");
@@ -29,6 +31,7 @@ const indexEl = document.getElementById("index");
 const chartTabsEl = document.getElementById("chartTabs");
 const planBtn = document.getElementById("planBtn");
 const planSortEl = document.getElementById("planSort");
+const planScopeEl = document.getElementById("planScope");
 const planResults = document.getElementById("planResults");
 
 function neighbors(id) {
@@ -38,13 +41,14 @@ function neighbors(id) {
 }
 
 function dispatch(action, payload) {
-  const st = applyUiAction({ selected, hovered, hoverRes, query, selectedRes, chart }, action, payload);
+  const st = applyUiAction({ selected, hovered, hoverRes, query, selectedRes, chart, planScope }, action, payload);
   selected = st.selected;
   hovered = st.hovered;
   hoverRes = st.hoverRes;
   query = st.query;
   selectedRes = st.selectedRes;
   chart = st.chart;
+  planScope = st.planScope;
 }
 
 function syncTabs() {
@@ -59,15 +63,36 @@ function clearPlan() {
   planMinSize = 0;
   planCapped = false;
   planApprox = false;
+  planMissing = [];
   planResults.innerHTML = "";
+}
+
+function runPlan() {
+  const r = planCovers([...selectedRes], planScope || null);
+  planVariants = r.variants;
+  planMinSize = r.minSize;
+  planCapped = r.capped;
+  planApprox = r.approx;
+  planMissing = r.missing || [];
+  planHighlight = new Set();
 }
 
 function renderPlan() {
   planBtn.disabled = selectedRes.size === 0;
-  if (!planVariants.length) { planResults.innerHTML = ""; return; }
-  const nRes = [...selectedRes].filter(r => RES_INDEX[r]).length;
+  const scopeChart = planScope || null;
+  const scopeLabel = scopeChart ? CHARTS.find(c => c.id === scopeChart).label : null;
+  if (!planVariants.length) {
+    if (scopeLabel && planMissing.length && planMissing.length === new Set(selectedRes).size) {
+      planResults.innerHTML = `<div class="planSummary">none of the selected resources are on ${esc(scopeLabel)}</div>`;
+    } else {
+      planResults.innerHTML = "";
+    }
+    return;
+  }
+  const nRes = [...selectedRes].filter(r => RES_INDEX[r] && !planMissing.includes(r)).length;
   const shown = sortVariants(planVariants, planSortDir).slice(0, DISPLAY_CAP);
-  let html = `<div class="planSummary">${nRes} resources -> ${planMinSize} planets minimum${planApprox ? " (approximate)" : ""} — top 3 of ${planCapped ? "1000+" : planVariants.length} optimal variants</div>`;
+  let html = `<div class="planSummary">${nRes} resources -> ${planMinSize} planets minimum${scopeLabel ? ` on ${esc(scopeLabel)}` : ""}${planApprox ? " (approximate)" : ""} — top 3 of ${planCapped ? "1000+" : planVariants.length} optimal variants</div>`;
+  if (planMissing.length) html += `<div class="planSummary">not on ${esc(scopeLabel)}: ${planMissing.map(esc).join(", ")}</div>`;
   shown.forEach(v => {
     const active = planHighlight.size === v.ids.length && v.ids.every(id => planHighlight.has(id));
     html += `<div class="planRow${active ? " active" : ""}" data-variant="${v.ids.join(",")}">`
@@ -283,12 +308,12 @@ searchInput.addEventListener("input", () => { dispatch("searchInput", searchInpu
 document.getElementById("clearBtn").addEventListener("click", () => { searchInput.value = ""; dispatch("clear"); clearPlan(); render(); searchInput.focus(); });
 document.getElementById("resetViewBtn").addEventListener("click", () => { dispatch("resetView"); clearPlan(); render(); });
 planBtn.addEventListener("click", () => {
-  const r = planCovers([...selectedRes]);
-  planVariants = r.variants;
-  planMinSize = r.minSize;
-  planCapped = r.capped;
-  planApprox = r.approx;
-  planHighlight = new Set();
+  runPlan();
+  render();
+});
+planScopeEl.addEventListener("change", () => {
+  dispatch("planScope", planScopeEl.value);
+  if (planVariants.length) runPlan();
   render();
 });
 planSortEl.querySelectorAll("button[data-plan-sort]").forEach(b => b.addEventListener("click", () => {
