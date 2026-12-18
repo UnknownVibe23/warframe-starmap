@@ -63,7 +63,13 @@ Entry template (from AGENTS.md):
 - Status: Accepted in PR #12
 
 - Context: Card FM-16 locked the RES_NOTES content, the note display locations (index rows, card chips, autocomplete rows) and the row `title` format, but left the exact index-row markup and the `.resNote` CSS values as "e.g.".
-- Decision: Index rows with a note wrap the resource name in `<div class="resName">` containing the name span plus `<span class="resNote">`; the single new CSS rule is `.res .resNote { display: block; font-size: 10px; color: var(--dim); }`; chip and autocomplete titles carry just the note string, index rows carry `<res>: <note>`.
+- Decision: Index rows with a note wrap the resource name in `<div class="resName">` containing the name span plus `<span class="resNote">`; the new CSS rules are `.res .resNote { display: block; font-size: 10px; color: #94a3b8; }` and `.res.active .resNote { color: var(--gold); }` (the brightened color landed in PR #17); chip and autocomplete titles carry just the note string, index rows carry `<res>: <note>`.
 - Alternatives: inline note after the count; a two-column grid on `.res`.
 - Decided-by: coding-agent
 - Status: Accepted in PR #16
+
+- Context: Card FM-18 (manager review of main @ 39964ab): 32-bit bitmask overflow in the `computeCovers` greedy fallback (n=32 wraps `target` to 0, n=33+ collides bits), a displayed plan going stale when the filter set changes, and Origin void rails crossing junction rails.
+- Decision: Set-based greedy fallback (exact DP unchanged, limit 20), plan auto re-runs when `selectedRes` changes while a plan is displayed, void-rail ctrl values as implemented (`europa→void` `[174,490]`, `neptune→void` `[340,520]`), `edgePoints`/`polylinesIntersect` helpers added to `js/chart.js`.
+- Alternatives: keep 32-bit masks and cap the greedy path earlier; require a manual re-run of the plan; reroute junction edges instead of void-rail ctrl points.
+- Decided-by: planner
+- Status: Proposed in PR #18

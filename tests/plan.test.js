@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { planCovers, computeCovers, levelScore, sortVariants, DISPLAY_CAP } from "../js/plan.js";
-import { BY_ID, RES_INDEX } from "../js/data.js";
+import { BY_ID, RES_INDEX, RES_NAMES } from "../js/data.js";
 
 function fixture(resNodes) {
   const resIndex = {};
@@ -79,6 +79,50 @@ test("synthetic fixture: more than 20 distinct resources uses the greedy fallbac
   assert.equal(r.capped, false);
   assert.equal(r.minSize, 2);
   assert.deepEqual([...r.variants[0].ids].sort(), ["big", "rest"]);
+});
+
+test("synthetic fixture: 33 resources one-per-node -> approx, minSize 33, single variant covering all (32-bit masks used to wrap)", () => {
+  const resNodes = {};
+  const resList = [];
+  for (let i = 0; i < 33; i++) {
+    resList.push(`R${i}`);
+    resNodes[`n${i}`] = { res: [`R${i}`] };
+  }
+  const { resIndex, nodes, byId } = fixture(resNodes);
+  const r = computeCovers(resList, resIndex, nodes, byId);
+  assert.equal(r.approx, true);
+  assert.equal(r.capped, false);
+  assert.equal(r.minSize, 33);
+  assert.equal(r.variants.length, 1);
+  assert.equal(r.variants[0].ids.length, 33);
+  const covered = new Set();
+  r.variants[0].ids.forEach(id => byId[id].res.forEach(x => covered.add(x)));
+  for (const name of resList) assert.ok(covered.has(name), `${name} covered`);
+});
+
+test("synthetic fixture: 32 resources one-per-node -> approx, minSize 32 (32-bit target used to wrap to 0)", () => {
+  const resNodes = {};
+  const resList = [];
+  for (let i = 0; i < 32; i++) {
+    resList.push(`R${i}`);
+    resNodes[`n${i}`] = { res: [`R${i}`] };
+  }
+  const { resIndex, nodes, byId } = fixture(resNodes);
+  const r = computeCovers(resList, resIndex, nodes, byId);
+  assert.equal(r.approx, true);
+  assert.equal(r.minSize, 32);
+  assert.equal(r.variants.length, 1);
+  assert.equal(r.variants[0].ids.length, 32);
+});
+
+test("real data: planCovers(RES_NAMES) over all resources -> approx, minSize >= 1, variant covers every resource", () => {
+  const r = planCovers(RES_NAMES);
+  assert.equal(r.approx, true);
+  assert.ok(r.minSize >= 1);
+  assert.equal(r.variants.length, 1);
+  const covered = new Set();
+  r.variants[0].ids.forEach(id => BY_ID[id].res.forEach(x => covered.add(x)));
+  for (const name of RES_NAMES) assert.ok(covered.has(name), `${name} covered`);
 });
 
 test("planCovers([]) and unknown resources return the empty plan with missing: []", () => {

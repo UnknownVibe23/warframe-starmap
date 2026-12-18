@@ -117,6 +117,7 @@ function pickAcItem(item) {
     dispatch("resToggle", item.res);
     dispatch("searchInput", "");
     searchInput.value = "";
+    if (planVariants.length) runPlan();
   } else {
     dispatch("goto", { id: item.planet.id, chart: item.planet.chart });
     syncTabs();
@@ -315,7 +316,7 @@ function render() {
   activeFiltersEl.innerHTML = [...selectedRes].map(r =>
     `<button class="fchip" data-fres="${esc(r)}">${esc(r)} ×</button>`
   ).join("");
-  activeFiltersEl.querySelectorAll("[data-fres]").forEach(b => b.addEventListener("click", () => { selectedRes.delete(b.dataset.fres); render(); }));
+  activeFiltersEl.querySelectorAll("[data-fres]").forEach(b => b.addEventListener("click", () => { selectedRes.delete(b.dataset.fres); if (planVariants.length) runPlan(); render(); }));
 
   let resultsHtml = "";
   if (m.q && m.resMatches.length) {
@@ -355,6 +356,7 @@ function render() {
   card.querySelectorAll("[data-res]").forEach(b => {
     b.addEventListener("click", () => {
       dispatch("resToggle", b.dataset.res);
+      if (planVariants.length) runPlan();
       render();
     });
     b.addEventListener("mouseenter", () => { hoverRes = b.dataset.res; render(); });
@@ -373,6 +375,7 @@ function render() {
   indexEl.querySelectorAll("[data-res]").forEach(b => {
     b.addEventListener("click", () => {
       dispatch("resToggle", b.dataset.res);
+      if (planVariants.length) runPlan();
       render();
     });
     b.addEventListener("mouseenter", () => { hoverRes = b.dataset.res; render(); });
