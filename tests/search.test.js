@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeMatch, toggleSelection, applyPlanetClick, byChartCounts, resourceChartCounts, chartBadgeCounts, applyUiAction } from "../js/search.js";
+import { computeMatch, toggleSelection, applyPlanetClick, byChartCounts, resourceChartCounts, chartBadgeCounts, applyUiAction, autocompleteSuggestions } from "../js/search.js";
 
 test('computeMatch("orokin cell", new Set()) matches exactly ceres, deimos, saturn and resMatches includes "Orokin Cell"', () => {
   const m = computeMatch("orokin cell", new Set());
@@ -264,4 +264,45 @@ test("applyUiAction planScope does not mutate the input state", () => {
   assert.equal(s.planScope, "empyrean");
   assert.equal(st.planScope, "origin");
   assert.notEqual(st, s);
+});
+
+test("autocompleteSuggestions empty/whitespace query returns empty lists and empty q", () => {
+  assert.deepEqual(autocompleteSuggestions(""), { q: "", resources: [], planets: [] });
+  assert.deepEqual(autocompleteSuggestions("   "), { q: "", resources: [], planets: [] });
+});
+
+test("autocompleteSuggestions('TELL') matches Tellurium case-insensitively, in RES_NAMES order", () => {
+  const s = autocompleteSuggestions("TELL");
+  assert.equal(s.q, "tell");
+  assert.ok(s.resources.includes("Tellurium"));
+  assert.ok(s.resources.every(r => r.toLowerCase().includes("tell")));
+});
+
+test("autocompleteSuggestions('ura') lists Uranus (origin) and Uranus Proxima (empyrean) with chart/chartLabel", () => {
+  const s = autocompleteSuggestions("ura");
+  const uranus = s.planets.find(p => p.name === "Uranus");
+  const uranusP = s.planets.find(p => p.name === "Uranus Proxima");
+  assert.ok(uranus);
+  assert.deepEqual(uranus, { id: "uranus", name: "Uranus", chart: "origin", chartLabel: "Origin System" });
+  assert.ok(uranusP);
+  assert.deepEqual(uranusP, { id: "uranusp", name: "Uranus Proxima", chart: "empyrean", chartLabel: "Empyrean (Railjack)" });
+  assert.ok(s.planets.every(p => p.name.toLowerCase().includes("ura")));
+});
+
+test("autocompleteSuggestions('a') respects the default caps of 8 resources and 8 planets", () => {
+  const s = autocompleteSuggestions("a");
+  assert.ok(s.resources.length <= 8);
+  assert.ok(s.planets.length <= 8);
+  assert.ok(s.resources.length > 0 && s.planets.length > 0);
+});
+
+test("autocompleteSuggestions respects custom resLimit/planetLimit and planet entries carry id/name/chart/chartLabel", () => {
+  const s = autocompleteSuggestions("a", 3, 2);
+  assert.ok(s.resources.length <= 3);
+  assert.ok(s.planets.length <= 2);
+  s.planets.forEach(p => {
+    assert.deepEqual(Object.keys(p).sort(), ["chart", "chartLabel", "id", "name"]);
+    assert.equal(typeof p.id, "string");
+    assert.equal(typeof p.chartLabel, "string");
+  });
 });

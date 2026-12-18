@@ -21,11 +21,27 @@
   }
   header h1 { font-size: 16px; letter-spacing: .25em; margin: 0; text-transform: uppercase; }
   header h1 span { color: var(--gold); }
+  #searchWrap { position: relative; flex: 1; min-width: 220px; display: flex; }
   #search {
-    flex: 1; min-width: 220px; padding: 8px 12px; font-size: 14px;
+    width: 100%; padding: 8px 12px; font-size: 14px;
     background: #0f172a; color: var(--text); border: 1px solid #334155; border-radius: 8px; outline: none;
   }
   #search:focus { border-color: var(--gold); }
+  #ac {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 20;
+    background: #0b1220; border: 1px solid #334155; border-radius: 8px;
+    max-height: 260px; overflow-y: auto; font-size: 12.5px;
+  }
+  .ac-head {
+    padding: 6px 10px 3px; font-size: 10px; letter-spacing: .15em;
+    text-transform: uppercase; color: var(--dim);
+  }
+  .ac-item {
+    display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+    cursor: pointer; color: var(--text);
+  }
+  .ac-item.active { background: #1a1605; color: var(--gold); border-left: 2px solid var(--gold); padding-left: 8px; }
+  .ac-tag { color: var(--dim); font-size: 11px; }
   #clearBtn, #resetViewBtn {
     padding: 8px 12px; font-size: 13px; background: #1e293b; color: var(--text);
     border: 1px solid #334155; border-radius: 8px; cursor: pointer;
