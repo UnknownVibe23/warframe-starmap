@@ -69,7 +69,13 @@ Entry template (from AGENTS.md):
 - Status: Accepted in PR #16
 
 - Context: Card FM-18 (manager review of main @ 39964ab): 32-bit bitmask overflow in the `computeCovers` greedy fallback (n=32 wraps `target` to 0, n=33+ collides bits), a displayed plan going stale when the filter set changes, and Origin void rails crossing junction rails.
-- Decision: Set-based greedy fallback (exact DP unchanged, limit 20), plan auto re-runs when `selectedRes` changes while a plan is displayed, void-rail ctrl values as implemented (`europa→void` `[174,490]`, `neptune→void` `[340,520]`), `edgePoints`/`polylinesIntersect` helpers added to `js/chart.js`.
+- Decision: Set-based greedy fallback (exact DP unchanged, limit 20), plan auto re-runs when `selectedRes` changes while a plan is displayed, void-rail ctrl values as implemented (`europa→void` `[174,490]`, `neptune→void` `[430,700]` (reverted by FM-19)), `edgePoints`/`polylinesIntersect` helpers added to `js/chart.js`.
 - Alternatives: keep 32-bit masks and cap the greedy path earlier; require a manual re-run of the plan; reroute junction edges instead of void-rail ctrl points.
 - Decided-by: planner
-- Status: Proposed in PR #18
+- Status: Accepted in PR #18
+
+- Context: human feedback 2026-12-19 after PR #18 merged: the old neptune→void rail shape (`ctrl:[430,700]`) is preferred over the no-crossing reroute.
+- Decision: revert `neptune→void` to `ctrl:[430,700]`; the single crossing `neptune→void` × `jupiter→saturn` is accepted and allowlisted in the chart no-crossing test; all other void edges keep their FM-18 ctrl values.
+- Alternatives: keep `[340,520]`; reroute junction edges (rejected, layout locked to in-game).
+- Decided-by: human
+- Status: Proposed in PR #19

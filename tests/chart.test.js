@@ -69,6 +69,8 @@ test("origin chart: no void rail crosses any junction rail or another void rail"
       if (e1.type !== "v" && e2.type !== "v") continue;
       const shared = [e1.from, e1.to].filter(id => id !== "void" && (id === e2.from || id === e2.to));
       if (shared.length) continue;
+      // human ruling 2026-12-19: old neptune→void ctrl [430,700] preferred; this single crossing is accepted
+      if ((e1.from==="neptune" && e1.to==="void" && e2.from==="jupiter" && e2.to==="saturn") || (e2.from==="neptune" && e2.to==="void" && e1.from==="jupiter" && e1.to==="saturn")) continue;
       assert.equal(
         polylinesIntersect(edgePoints(e1), edgePoints(e2)),
         false,
