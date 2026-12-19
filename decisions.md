@@ -78,4 +78,4 @@ Entry template (from AGENTS.md):
 - Decision: revert `neptune→void` to `ctrl:[430,700]`; the single crossing `neptune→void` × `jupiter→saturn` is accepted and allowlisted in the chart no-crossing test; all other void edges keep their FM-18 ctrl values.
 - Alternatives: keep `[340,520]`; reroute junction edges (rejected, layout locked to in-game).
 - Decided-by: human
-- Status: Proposed in PR #19
+- Status: Accepted in PR #19
